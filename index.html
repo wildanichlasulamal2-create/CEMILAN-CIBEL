@@ -93,7 +93,6 @@
       transition: background 0.15s ease;
     }
     button:hover { background: var(--accent-hover); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
     button.secondary { background: var(--card2); color: #4a2334; border: 1px solid var(--border); }
     button.secondary:hover { background: #efe2e7; }
     button.danger { background: #fdf2f4; color: var(--danger); border: 1px solid #f2c4cf; }
@@ -211,8 +210,8 @@
       </form>
 
       <div class="card">
-        <h3 style="margin:0 0 6px;color:#3a1d2a">Sinkronisasi Cloud Aktif</h3>
-        <p class="sub" style="margin:0">Setiap pesanan dan pengeluaran langsung tersimpan di <strong>Firebase Firestore</strong>. Saat dibuka di HP istri atau perangkat lain, riwayat terbaru langsung muncul otomatis.</p>
+        <h3 style="margin:0 0 6px;color:#3a1d2a">Sinkronisasi Otomatis</h3>
+        <p class="sub" style="margin:0">Simpan langsung terasa instan di layar, lalu otomatis tersinkron ke <strong>Firebase Firestore</strong> agar di HP istri ikut berubah sendiri.</p>
       </div>
     </div>
 
@@ -236,7 +235,8 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, writeBatch
+      initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+      collection, setDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, writeBatch
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -249,8 +249,11 @@
       measurementId: "G-T04XDCQRK5"
     };
 
+    const CACHE_KEY = 'cibel_tx_cloud_cache_v1';
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
+    const db = initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
     const COL = collection(db, 'cibel_transactions');
 
     const INITIAL_ROWS = 30;
@@ -283,21 +286,23 @@
     const poEstimate = document.getElementById('poEstimate');
     const addRowBtn = document.getElementById('addRowBtn');
     const clearRowsBtn = document.getElementById('clearRowsBtn');
-    const savePoBtn = document.getElementById('savePoBtn');
     const expenseForm = document.getElementById('expenseForm');
     const expNote = document.getElementById('expNote');
     const expAmount = document.getElementById('expAmount');
-    const saveExpBtn = document.getElementById('saveExpBtn');
     const toggleAllBtn = document.getElementById('toggleAllBtn');
     const resetBtn = document.getElementById('resetBtn');
 
-    let allTx = [];
+    let allTx = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
     let rowCounter = 0;
     let showAll = false;
 
     function setSyncBadge(state, text) {
       syncStatus.className = 'sync-badge' + (state ? ' ' + state : '');
       syncStatus.textContent = text;
+    }
+
+    function persistCache() {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(allTx)); } catch (_) {}
     }
 
     function flavorOptionsHtml(cat, selected = '') {
@@ -405,23 +410,57 @@
       render();
     };
 
-    // Real-time listener Firestore
+    // Real-time listener Firestore -> otomatis mengubah tampilan di HP istri
     const q = query(COL, orderBy('createdAt', 'desc'));
     onSnapshot(q, (snap) => {
-      allTx = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+      const serverDocs = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+      const pendingLocal = allTx.filter(x => x._pending && !serverDocs.some(s => s.docId === x.docId));
+      allTx = [...pendingLocal, ...serverDocs];
+      persistCache();
       setSyncBadge('ok', '🟢 Tersinkron Cloud');
       render();
     }, (err) => {
       console.error(err);
-      setSyncBadge('err', '🔴 Gagal konek Firestore');
+      setSyncBadge('err', '🔴 Gagal sync: ' + (err.code || 'cek rules'));
     });
 
-    poForm.onsubmit = async (e) => {
+    function syncBatchBackground(entries) {
+      setSyncBadge('', '⏳ Sync ke HP istri...');
+      const batch = writeBatch(db);
+      entries.forEach(item => {
+        batch.set(doc(COL, item.docId), {
+          type: item.type,
+          customer: item.customer,
+          category: item.category,
+          flavor: item.flavor,
+          edge: item.edge,
+          qty: item.qty,
+          date: item.date,
+          label: item.label,
+          omzet: item.omzet,
+          cost: item.cost,
+          createdAt: item.createdAt
+        });
+      });
+      batch.commit()
+        .then(() => {
+          allTx = allTx.map(x => ({ ...x, _pending: false }));
+          persistCache();
+          setSyncBadge('ok', '🟢 Tersinkron Cloud');
+          render();
+        })
+        .catch((err) => {
+          console.error(err);
+          setSyncBadge('err', '🔴 Gagal sync: ' + (err.code || 'cek rules'));
+        });
+    }
+
+    poForm.onsubmit = (e) => {
       e.preventDefault();
       const date = activeDate.value || todayStr();
       const entries = [];
 
-      Array.from(poRowsBody.children).forEach(tr => {
+      Array.from(poRowsBody.children).forEach((tr, idx) => {
         const name = tr.querySelector('.po-name').value.trim();
         const cat = tr.querySelector('.po-cat').value;
         const flavor = tr.querySelector('.po-flavor').value;
@@ -430,7 +469,9 @@
 
         if (qty > 0) {
           const spec = SPECS[cat];
+          const now = Date.now() + idx;
           entries.push({
+            docId: `tx_${now}_${Math.random().toString(36).slice(2, 7)}`,
             type: 'sale',
             customer: name || 'Tanpa Nama',
             category: cat,
@@ -441,73 +482,97 @@
             label: `${spec.name} (${flavor}) x${qty}`,
             omzet: qty * spec.price,
             cost: qty * spec.cost,
-            createdAt: Date.now() + Math.random()
+            createdAt: now,
+            _pending: true
           });
         }
       });
 
       if (!entries.length) return alert('Isi minimal 1 baris pesanan dengan Qty lebih dari 0.');
 
-      savePoBtn.disabled = true;
-      savePoBtn.textContent = 'Menyimpan...';
-      try {
-        const batch = writeBatch(db);
-        entries.forEach(item => {
-          const ref = doc(COL);
-          batch.set(ref, item);
-        });
-        await batch.commit();
-        resetPoForm(INITIAL_ROWS);
-      } catch (err) {
-        alert('Gagal menyimpan ke Firebase: ' + err.message);
-      } finally {
-        savePoBtn.disabled = false;
-        savePoBtn.textContent = 'Simpan Semua Pesanan ke Tanggal Ini';
-      }
+      // Simpan & update UI langsung (tanpa menahan tombol)
+      allTx = [...entries, ...allTx];
+      persistCache();
+      resetPoForm(INITIAL_ROWS);
+      render();
+      syncBatchBackground(entries);
     };
 
-    expenseForm.onsubmit = async (e) => {
+    expenseForm.onsubmit = (e) => {
       e.preventDefault();
       const date = activeDate.value || todayStr();
-      saveExpBtn.disabled = true;
-      try {
-        await addDoc(COL, {
-          type: 'expense',
-          customer: 'Operasional',
-          date,
-          label: expNote.value,
-          edge: '-',
-          omzet: 0,
-          cost: Number(expAmount.value),
-          createdAt: Date.now()
+      const now = Date.now();
+      const item = {
+        docId: `exp_${now}_${Math.random().toString(36).slice(2, 7)}`,
+        type: 'expense',
+        customer: 'Operasional',
+        date,
+        label: expNote.value,
+        edge: '-',
+        omzet: 0,
+        cost: Number(expAmount.value),
+        createdAt: now,
+        _pending: true
+      };
+
+      expNote.value = '';
+      expAmount.value = '';
+      allTx = [item, ...allTx];
+      persistCache();
+      render();
+
+      setSyncBadge('', '⏳ Sync ke HP istri...');
+      setDoc(doc(COL, item.docId), {
+        type: item.type,
+        customer: item.customer,
+        date: item.date,
+        label: item.label,
+        edge: item.edge,
+        omzet: item.omzet,
+        cost: item.cost,
+        createdAt: item.createdAt
+      })
+        .then(() => {
+          allTx = allTx.map(x => x.docId === item.docId ? { ...x, _pending: false } : x);
+          persistCache();
+          setSyncBadge('ok', '🟢 Tersinkron Cloud');
+          render();
+        })
+        .catch((err) => {
+          console.error(err);
+          setSyncBadge('err', '🔴 Gagal sync: ' + (err.code || 'cek rules'));
         });
-        expNote.value = '';
-        expAmount.value = '';
-      } catch (err) {
-        alert('Gagal menyimpan pengeluaran: ' + err.message);
-      } finally {
-        saveExpBtn.disabled = false;
-      }
     };
 
     resetBtn.onclick = async () => {
       if (!confirm('Hapus SEMUA riwayat transaksi dari Cloud (berlaku di semua HP)?')) return;
+      allTx = [];
+      persistCache();
+      render();
+      setSyncBadge('', '⏳ Menghapus di Cloud...');
       try {
         const snap = await getDocs(COL);
         const batch = writeBatch(db);
         snap.docs.forEach(d => batch.delete(d.ref));
         await batch.commit();
+        setSyncBadge('ok', '🟢 Tersinkron Cloud');
       } catch (err) {
-        alert('Gagal reset data: ' + err.message);
+        console.error(err);
+        setSyncBadge('err', '🔴 Gagal reset: ' + (err.code || 'cek rules'));
       }
     };
 
-    window.delTx = async (docId) => {
-      try {
-        await deleteDoc(doc(db, 'cibel_transactions', docId));
-      } catch (err) {
-        alert('Gagal menghapus transaksi: ' + err.message);
-      }
+    window.delTx = (docId) => {
+      allTx = allTx.filter(x => x.docId !== docId);
+      persistCache();
+      render();
+      setSyncBadge('', '⏳ Menghapus di Cloud...');
+      deleteDoc(doc(db, 'cibel_transactions', docId))
+        .then(() => setSyncBadge('ok', '🟢 Tersinkron Cloud'))
+        .catch((err) => {
+          console.error(err);
+          setSyncBadge('err', '🔴 Gagal hapus: ' + (err.code || 'cek rules'));
+        });
     };
 
     window.pickDate = (d) => { activeDate.value = d; render(); };
