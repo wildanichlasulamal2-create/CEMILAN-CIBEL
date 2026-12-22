@@ -30,52 +30,27 @@
     }
     .hidden { display: none !important; }
 
-    /* Login */
     .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
     .auth-card { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 24px; box-shadow: 0 10px 30px -18px rgba(58,29,42,0.25); }
 
-    /* Layout Sidebar */
     .app-shell { display: flex; min-height: 100vh; }
     .sidebar {
-      width: 256px;
-      flex: 0 0 256px;
-      background: var(--card);
-      border-right: 1px solid var(--border);
-      padding: 18px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      overflow-y: auto;
-      z-index: 30;
+      width: 256px; flex: 0 0 256px; background: var(--card); border-right: 1px solid var(--border);
+      padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 30;
     }
     .brand { display: flex; align-items: center; gap: 11px; padding: 4px 6px; }
-    .brand-badge {
-      width: 40px; height: 40px; border-radius: 12px;
-      background: var(--accent); color: #fff; font-weight: 800; font-size: 1.05rem;
-      display: grid; place-items: center;
-    }
+    .brand-badge { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 800; font-size: 1.05rem; display: grid; place-items: center; }
     .brand-title { font-weight: 800; font-size: 1rem; color: #3a1d2a; line-height: 1.15; }
     .brand-sub { font-size: 0.69rem; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; font-weight: 700; margin-top: 2px; }
     .nav-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; padding: 0 10px; }
     .nav-list { display: flex; flex-direction: column; gap: 4px; }
-    .nav-btn {
-      width: 100%; display: flex; align-items: center; gap: 10px;
-      padding: 10px 12px; border-radius: 12px; border: none;
-      background: transparent; color: var(--text); font-weight: 600; font-size: 0.9rem;
-      text-align: left; cursor: pointer; margin: 0;
-    }
+    .nav-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: none; background: transparent; color: var(--text); font-weight: 600; font-size: 0.9rem; text-align: left; cursor: pointer; margin: 0; }
     .nav-btn:hover { background: var(--card2); }
     .nav-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
     .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
 
     .main-area { flex: 1; min-width: 0; padding: 20px 24px 36px; }
-    .topbar {
-      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
     .topbar-left { display: flex; align-items: center; gap: 10px; }
     .menu-toggle { display: none; width: auto; margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--card); color: var(--text); border: 1px solid var(--border); }
     h1 { margin: 0; font-size: 1.4rem; color: #3a1d2a; letter-spacing: -0.02em; }
@@ -85,10 +60,7 @@
     .sync-badge.ok { background: #e8f5ef; border-color: #b7e1cd; color: #1f6f54; }
     .sync-badge.err { background: #fdf2f4; border-color: #f2c4cf; color: var(--danger); }
 
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 18px; margin-bottom: 14px; box-shadow: 0 4px 18px -10px rgba(58,29,42,0.12);
-    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 14px; box-shadow: 0 4px 18px -10px rgba(58,29,42,0.12); }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
     .grid .card { margin-bottom: 0; }
     .label { color: var(--muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -100,18 +72,12 @@
 
     .cal-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
     .cal-strip { display: flex; gap: 8px; overflow-x: auto; padding-top: 12px; padding-bottom: 4px; }
-    .day-btn {
-      flex: 0 0 auto; min-width: 112px; padding: 9px 12px; border-radius: 12px;
-      border: 1px solid var(--border); background: var(--card2); color: var(--text); cursor: pointer; text-align: left;
-    }
+    .day-btn { flex: 0 0 auto; min-width: 112px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card2); color: var(--text); cursor: pointer; text-align: left; }
     .day-btn.active { border-color: var(--accent); background: #f9e8ef; box-shadow: inset 0 0 0 1px rgba(184,74,114,0.25); }
     .day-btn small { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 2px; }
 
     label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 8px; font-weight: 600; }
-    input, select, button {
-      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
-      background: #fcf9fa; color: var(--text); margin-top: 4px; outline: none;
-    }
+    input, select, button { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: #fcf9fa; color: var(--text); margin-top: 4px; outline: none; }
     input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(184,74,114,0.14); background: #fff; }
     button { background: var(--accent); color: #fff; font-weight: 600; border: none; cursor: pointer; margin-top: 12px; }
     button:hover { background: var(--accent-hover); }
@@ -133,13 +99,16 @@
     th { position: sticky; top: 0; background: #f9f2f5; color: #4a2334; z-index: 1; font-weight: 700; }
     tbody tr:hover { background: #fcf7f9; }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .mini-btn { width: auto; margin: 0; padding: 7px 12px; font-size: 0.8rem; border-radius: 10px; }
+    .mini-btn { width: auto; margin: 0; padding: 6px 11px; font-size: 0.79rem; border-radius: 10px; }
     .po-input { min-width: 110px; margin-top: 0; padding: 6px 8px; border-radius: 8px; }
     .err-msg { color: var(--danger); font-size: 0.83rem; margin-top: 8px; min-height: 18px; }
     .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
 
     .backdrop { display: none; position: fixed; inset: 0; background: rgba(46,32,39,0.35); z-index: 20; }
     .backdrop.open { display: block; }
+
+    .modal { position: fixed; inset: 0; background: rgba(46,32,39,0.45); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 60; }
+    .modal-card { width: 100%; max-width: 460px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: 0 18px 40px -18px rgba(46,32,39,0.45); }
 
     @media (max-width: 860px) {
       .menu-toggle { display: inline-flex; align-items: center; gap: 6px; }
@@ -150,7 +119,6 @@
   </style>
 </head>
 <body>
-  <!-- LOGIN -->
   <div class="auth-wrap" id="loginWrap">
     <form class="auth-card" id="loginForm">
       <div class="brand" style="padding:0 0 12px">
@@ -168,7 +136,6 @@
     </form>
   </div>
 
-  <!-- APP SHELL -->
   <div class="app-shell hidden" id="appShell">
     <div class="backdrop" id="backdrop"></div>
     <aside class="sidebar" id="sidebar">
@@ -179,7 +146,6 @@
           <div class="brand-sub">Cireng &amp; Cilok</div>
         </div>
       </div>
-
       <div class="nav-label">Menu Utama</div>
       <nav class="nav-list">
         <button type="button" class="nav-btn active" data-tab="dashboard">📊 Dashboard</button>
@@ -187,7 +153,6 @@
         <button type="button" class="nav-btn" data-tab="rekap">📋 Rekap Penjualan</button>
         <button type="button" class="nav-btn" data-tab="labarugi">💰 Laba Rugi &amp; Biaya</button>
       </nav>
-
       <div class="sidebar-foot">
         <div class="pill" id="userPill" style="border-radius:10px;text-align:center;font-size:0.78rem"></div>
         <button type="button" class="secondary mini-btn" id="logoutBtn" style="width:100%">Keluar</button>
@@ -206,7 +171,6 @@
         <div class="sync-badge" id="syncStatus">Menghubungkan...</div>
       </div>
 
-      <!-- FILTER TANGGAL GLOBAL -->
       <div class="card">
         <div class="cal-bar">
           <div style="flex:1;min-width:210px">
@@ -221,7 +185,6 @@
         <div class="cal-strip" id="calStrip"></div>
       </div>
 
-      <!-- TAB 1: DASHBOARD -->
       <section id="tab-dashboard" class="tab-panel">
         <div class="grid">
           <div class="card"><div class="label">Omzet Tanggal Ini</div><div class="val" id="dOmzet">Rp0</div></div>
@@ -229,13 +192,11 @@
           <div class="card"><div class="label">Operasional Tanggal Ini</div><div class="val" id="dOpex">Rp0</div></div>
           <div class="card"><div class="label">Laba Bersih Tanggal Ini</div><div class="val pos" id="dLaba">Rp0</div></div>
         </div>
-
         <div class="grid">
           <div class="card"><div class="label">Total Omzet (Semua Tanggal)</div><div class="val" id="tOmzet">Rp0</div></div>
           <div class="card"><div class="label">Total Laba Bersih (Semua)</div><div class="val pos" id="tLaba">Rp0</div></div>
           <div class="card"><div class="label">Total Item Terjual (Hari Ini)</div><div class="val" id="dQty">0</div></div>
         </div>
-
         <div class="charts-grid">
           <div class="card">
             <div class="label">Grafik Tren Omzet &amp; Laba (14 Hari)</div>
@@ -246,7 +207,6 @@
             <div class="chart-box"><canvas id="flavorChart"></canvas></div>
           </div>
         </div>
-
         <div class="card">
           <div class="label">Rekap Pinggir Tanggal Ini</div>
           <div class="rank-list" id="edgeSummary"></div>
@@ -255,7 +215,6 @@
         </div>
       </section>
 
-      <!-- TAB 2: PENJUALAN (INPUT PO) -->
       <section id="tab-penjualan" class="tab-panel hidden">
         <form class="card" id="poForm">
           <div class="row-actions" style="justify-content:space-between;margin-bottom:10px">
@@ -268,18 +227,14 @@
               <button type="button" class="secondary mini-btn" id="clearRowsBtn">Kosongkan Form</button>
             </div>
           </div>
-
           <div class="table-wrap">
             <table>
               <thead>
-                <tr>
-                  <th>#</th><th>Nama Pemesan</th><th>Paket / Jenis</th><th>Rasa</th><th>Qty</th><th>Pinggir</th><th>Subtotal</th><th>Aksi</th>
-                </tr>
+                <tr><th>#</th><th>Nama Pemesan</th><th>Paket / Jenis</th><th>Rasa</th><th>Qty</th><th>Pinggir</th><th>Subtotal</th><th>Aksi</th></tr>
               </thead>
               <tbody id="poRowsBody"></tbody>
             </table>
           </div>
-
           <div class="row-actions" style="justify-content:space-between;margin-top:12px">
             <div class="pill">Estimasi Total PO: <strong id="poEstimate">Rp0</strong></div>
             <button type="submit" class="mini-btn" style="padding:10px 18px;font-size:0.9rem">Simpan Semua Pesanan</button>
@@ -287,14 +242,12 @@
         </form>
       </section>
 
-      <!-- TAB 3: REKAP PENJUALAN -->
       <section id="tab-rekap" class="tab-panel hidden">
         <div class="grid">
           <div class="card"><div class="label">Cireng Isi 3 (Hari Ini)</div><div class="val" id="rC3">0 pack</div></div>
           <div class="card"><div class="label">Cireng Isi 5 (Hari Ini)</div><div class="val" id="rC5">0 pack</div></div>
           <div class="card"><div class="label">Cilok (Hari Ini)</div><div class="val" id="rCilok">0 porsi</div></div>
         </div>
-
         <div class="card">
           <h3 style="margin:0 0 10px;color:#3a1d2a">Rekap per Pemesan (<span id="rekapDateLabel"></span>)</h3>
           <div class="table-wrap">
@@ -306,7 +259,6 @@
         </div>
       </section>
 
-      <!-- TAB 4: LABA RUGI & BIAYA -->
       <section id="tab-labarugi" class="tab-panel hidden">
         <div class="two">
           <form class="card" id="expenseForm">
@@ -317,8 +269,16 @@
           </form>
 
           <div class="card">
-            <h3 style="margin:0 0 8px;color:#3a1d2a">Ringkasan Laba Rugi</h3>
-            <div class="rank-list" id="pnlSummary"></div>
+            <h3 style="margin:0 0 6px;color:#3a1d2a">Filter Rentang Tanggal Laba Rugi</h3>
+            <div class="row-actions">
+              <label style="flex:1;margin:0">Dari <input type="date" id="rangeFrom" /></label>
+              <label style="flex:1;margin:0">Sampai <input type="date" id="rangeTo" /></label>
+            </div>
+            <div class="row-actions" style="margin-top:8px">
+              <button type="button" class="secondary mini-btn" id="applyRangeBtn">Terapkan Rentang</button>
+              <button type="button" class="secondary mini-btn" id="clearRangeBtn">Pakai Tanggal Aktif</button>
+            </div>
+            <div class="rank-list" id="pnlSummary" style="margin-top:12px"></div>
           </div>
         </div>
 
@@ -326,6 +286,7 @@
           <div class="row-actions" style="justify-content:space-between;margin-bottom:10px">
             <h3 style="margin:0;color:#3a1d2a">Riwayat Transaksi (<span id="tblDateLabel"></span>)</h3>
             <div class="row-actions">
+              <button type="button" class="secondary mini-btn" id="exportCsvBtn">Export CSV</button>
               <button type="button" class="secondary mini-btn" id="toggleAllBtn">Lihat Semua Tanggal</button>
               <button type="button" class="danger mini-btn" id="resetBtn">Reset Data</button>
             </div>
@@ -339,6 +300,41 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- MODAL EDIT -->
+  <div class="modal hidden" id="editModal">
+    <form class="modal-card" id="editForm">
+      <h3 style="margin:0 0 8px;color:#3a1d2a">Edit Transaksi</h3>
+      <input type="hidden" id="editDocId" />
+      <label>Tanggal <input type="date" id="editDate" required /></label>
+      <label>Nama / Keterangan <input type="text" id="editCustomer" required /></label>
+      <div id="editSaleFields">
+        <label>Paket / Jenis
+          <select id="editCat">
+            <option value="cireng_3">Cireng Isi 3 (Rp12rb)</option>
+            <option value="cireng_5">Cireng Isi 5 (Rp20rb)</option>
+            <option value="cilok">Cilok (Rp13rb)</option>
+          </select>
+        </label>
+        <label>Rasa <select id="editFlavor"></select></label>
+        <label>Qty <input type="number" id="editQty" min="1" /></label>
+        <label>Pinggir
+          <select id="editEdge">
+            <option value="Pedas">Pedas</option>
+            <option value="Original">Original</option>
+          </select>
+        </label>
+      </div>
+      <div id="editExpenseFields" class="hidden">
+        <label>Catatan Pengeluaran <input type="text" id="editExpLabel" /></label>
+        <label>Nominal (Rp) <input type="number" id="editExpCost" min="1" /></label>
+      </div>
+      <div class="row-actions" style="justify-content:flex-end;margin-top:14px">
+        <button type="button" class="secondary mini-btn" id="cancelEditBtn">Batal</button>
+        <button type="submit" class="mini-btn">Simpan Perubahan</button>
+      </div>
+    </form>
   </div>
 
   <script type="module">
@@ -358,18 +354,12 @@
       appId: "1:240522710708:web:b502fc3a6d8bc88ffa11e1",
       measurementId: "G-T04XDCQRK5"
     };
-
-    const ALLOWED_EMAILS = [
-      'wildanichlasulamal2@gmail.com',
-      'salsabilfadillah1234@gmail.com'
-    ];
+    const ALLOWED_EMAILS = ['wildanichlasulamal2@gmail.com', 'salsabilfadillah1234@gmail.com'];
     const CACHE_KEY = 'cibel_tx_cloud_cache_v1';
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = initializeFirestore(app, {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
-    });
+    const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
     const COL = collection(db, 'cibel_transactions');
 
     const INITIAL_ROWS = 30;
@@ -384,7 +374,6 @@
     const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
     const todayStr = () => new Date().toISOString().slice(0, 10);
 
-    // Elements
     const loginWrap = document.getElementById('loginWrap');
     const appShell = document.getElementById('appShell');
     const loginForm = document.getElementById('loginForm');
@@ -431,15 +420,36 @@
     const expenseForm = document.getElementById('expenseForm');
     const expNote = document.getElementById('expNote');
     const expAmount = document.getElementById('expAmount');
+    const rangeFrom = document.getElementById('rangeFrom');
+    const rangeTo = document.getElementById('rangeTo');
+    const applyRangeBtn = document.getElementById('applyRangeBtn');
+    const clearRangeBtn = document.getElementById('clearRangeBtn');
     const pnlSummary = document.getElementById('pnlSummary');
     const tblDateLabel = document.getElementById('tblDateLabel');
     const txBody = document.getElementById('txBody');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
     const toggleAllBtn = document.getElementById('toggleAllBtn');
     const resetBtn = document.getElementById('resetBtn');
+
+    const editModal = document.getElementById('editModal');
+    const editForm = document.getElementById('editForm');
+    const editDocId = document.getElementById('editDocId');
+    const editDate = document.getElementById('editDate');
+    const editCustomer = document.getElementById('editCustomer');
+    const editSaleFields = document.getElementById('editSaleFields');
+    const editExpenseFields = document.getElementById('editExpenseFields');
+    const editCat = document.getElementById('editCat');
+    const editFlavor = document.getElementById('editFlavor');
+    const editQty = document.getElementById('editQty');
+    const editEdge = document.getElementById('editEdge');
+    const editExpLabel = document.getElementById('editExpLabel');
+    const editExpCost = document.getElementById('editExpCost');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
 
     let allTx = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
     let rowCounter = 0;
     let showAll = false;
+    let rangeFilter = null; // { from, to } | null
     let currentUser = null;
     let unsubSnapshot = null;
     let trendChart = null;
@@ -449,7 +459,7 @@
       dashboard: { title: 'Dashboard', sub: 'Rangkuman keseluruhan, grafik, dan performa harian' },
       penjualan: { title: 'Penjualan (Input PO)', sub: 'Input pesanan harian per nama dengan penyimpanan instan' },
       rekap:     { title: 'Rekap Penjualan', sub: 'Ringkasan paket, rasa, dan pesanan per pelanggan' },
-      labarugi:  { title: 'Laba Rugi & Biaya', sub: 'Catat operasional dan pantau riwayat transaksi' }
+      labarugi:  { title: 'Laba Rugi & Biaya', sub: 'Catat operasional, filter rentang tanggal, edit & export CSV' }
     };
 
     function setSyncBadge(state, text) {
@@ -460,7 +470,6 @@
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(allTx)); } catch (_) {}
     }
 
-    // Sidebar navigation
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.onclick = () => {
         const tab = btn.dataset.tab;
@@ -476,7 +485,6 @@
     menuBtn.onclick = () => { sidebar.classList.toggle('open'); backdrop.classList.toggle('open'); };
     backdrop.onclick = () => { sidebar.classList.remove('open'); backdrop.classList.remove('open'); };
 
-    // PO Form
     function flavorOptionsHtml(cat, selected = '') {
       const list = SPECS[cat]?.flavors || CIRENG_FLAVORS;
       return list.map(f => `<option value="${f}" ${f === selected ? 'selected' : ''}>${f}</option>`).join('');
@@ -487,13 +495,7 @@
       tr.innerHTML = `
         <td>${poRowsBody.children.length + 1}</td>
         <td><input type="text" class="po-input po-name" placeholder="Nama orang ${poRowsBody.children.length + 1}" /></td>
-        <td>
-          <select class="po-input po-cat">
-            <option value="cireng_3">Cireng Isi 3 (Rp12rb)</option>
-            <option value="cireng_5">Cireng Isi 5 (Rp20rb)</option>
-            <option value="cilok">Cilok (Rp13rb)</option>
-          </select>
-        </td>
+        <td><select class="po-input po-cat"><option value="cireng_3">Cireng Isi 3 (Rp12rb)</option><option value="cireng_5">Cireng Isi 5 (Rp20rb)</option><option value="cilok">Cilok (Rp13rb)</option></select></td>
         <td><select class="po-input po-flavor">${flavorOptionsHtml('cireng_3')}</select></td>
         <td><input type="number" min="0" value="0" class="po-input po-qty" style="min-width:72px;width:82px" /></td>
         <td><select class="po-input po-edge" style="min-width:105px"><option value="Pedas">Pedas</option><option value="Original">Original</option></select></td>
@@ -513,9 +515,7 @@
     function renumberRows() { Array.from(poRowsBody.children).forEach((tr, i) => tr.firstElementChild.textContent = i + 1); }
     function updatePoEstimate() {
       let total = 0;
-      Array.from(poRowsBody.children).forEach(tr => {
-        total += Math.max(0, Number(tr.querySelector('.po-qty').value || 0)) * SPECS[tr.querySelector('.po-cat').value].price;
-      });
+      Array.from(poRowsBody.children).forEach(tr => { total += Math.max(0, Number(tr.querySelector('.po-qty').value || 0)) * SPECS[tr.querySelector('.po-cat').value].price; });
       poEstimate.textContent = rp(total);
     }
     function resetPoForm(count = INITIAL_ROWS) { poRowsBody.innerHTML = ''; rowCounter = 0; for (let i = 0; i < count; i++) addPoRow(); updatePoEstimate(); }
@@ -523,13 +523,57 @@
     clearRowsBtn.onclick = () => resetPoForm(INITIAL_ROWS);
     resetPoForm(INITIAL_ROWS);
 
-    activeDate.value = todayStr();
+    const today = todayStr();
+    activeDate.value = today;
+    rangeFrom.value = today;
+    rangeTo.value = today;
+
     const openPicker = () => { try { activeDate.showPicker ? activeDate.showPicker() : activeDate.focus(); } catch (_) { activeDate.focus(); } };
     activeDate.addEventListener('click', openPicker);
     openCalBtn.addEventListener('click', openPicker);
     activeDate.onchange = render;
     todayBtn.onclick = () => { activeDate.value = todayStr(); render(); };
-    toggleAllBtn.onclick = () => { showAll = !showAll; toggleAllBtn.textContent = showAll ? 'Filter Tanggal Aktif' : 'Lihat Semua Tanggal'; render(); };
+
+    applyRangeBtn.onclick = () => {
+      if (!rangeFrom.value || !rangeTo.value) return alert('Isi tanggal Dari dan Sampai.');
+      rangeFilter = { from: rangeFrom.value, to: rangeTo.value };
+      showAll = false;
+      toggleAllBtn.textContent = 'Lihat Semua Tanggal';
+      render();
+    };
+    clearRangeBtn.onclick = () => { rangeFilter = null; render(); };
+
+    toggleAllBtn.onclick = () => {
+      showAll = !showAll;
+      if (showAll) rangeFilter = null;
+      toggleAllBtn.textContent = showAll ? 'Filter Tanggal Aktif' : 'Lihat Semua Tanggal';
+      render();
+    };
+
+    function getFilteredTx() {
+      const selectedDate = activeDate.value || todayStr();
+      if (showAll) return { label: 'Semua Tanggal', rows: allTx };
+      if (rangeFilter) {
+        const rows = allTx.filter(x => x.date >= rangeFilter.from && x.date <= rangeFilter.to);
+        return { label: `${rangeFilter.from} s/d ${rangeFilter.to}`, rows };
+      }
+      return { label: selectedDate, rows: allTx.filter(x => x.date === selectedDate) };
+    }
+
+    exportCsvBtn.onclick = () => {
+      const { label, rows } = getFilteredTx();
+      const header = ['Tanggal', 'Tipe', 'Nama', 'Detail', 'Pinggir', 'Qty', 'Omzet', 'HPP/Biaya'];
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [header.map(esc).join(',')];
+      rows.forEach(t => lines.push([t.date, t.type, t.customer, t.label, t.edge, t.qty || 0, t.omzet || 0, t.cost || 0].map(esc).join(',')));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cibel-keuangan-${label.replace(/\s+/g, '_')}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
 
     // Auth
     loginForm.onsubmit = async (e) => {
@@ -651,6 +695,62 @@
         .catch((err) => { console.error(err); setSyncBadge('err', '🔴 Gagal sync: ' + (err.code || 'cek rules')); });
     };
 
+    // Edit modal
+    editCat.onchange = () => { editFlavor.innerHTML = flavorOptionsHtml(editCat.value); };
+    cancelEditBtn.onclick = () => editModal.classList.add('hidden');
+
+    window.openEditTx = (docId) => {
+      const tx = allTx.find(x => x.docId === docId);
+      if (!tx) return;
+      editDocId.value = tx.docId;
+      editDate.value = tx.date;
+      editCustomer.value = tx.customer || '';
+      if (tx.type === 'expense') {
+        editSaleFields.classList.add('hidden');
+        editExpenseFields.classList.remove('hidden');
+        editExpLabel.value = tx.label || '';
+        editExpCost.value = tx.cost || 0;
+      } else {
+        editExpenseFields.classList.add('hidden');
+        editSaleFields.classList.remove('hidden');
+        const cat = SPECS[tx.category] ? tx.category : 'cireng_3';
+        editCat.value = cat;
+        editFlavor.innerHTML = flavorOptionsHtml(cat, tx.flavor);
+        editQty.value = tx.qty || 1;
+        editEdge.value = tx.edge === 'Original' ? 'Original' : 'Pedas';
+      }
+      editModal.classList.remove('hidden');
+    };
+
+    editForm.onsubmit = (e) => {
+      e.preventDefault();
+      const docId = editDocId.value;
+      const old = allTx.find(x => x.docId === docId);
+      if (!old) return;
+      let updated;
+      if (old.type === 'expense') {
+        const cost = Math.max(1, Number(editExpCost.value || 0));
+        updated = { ...old, date: editDate.value, customer: editCustomer.value.trim() || 'Operasional', label: editExpLabel.value.trim() || 'Operasional', cost, _pending: true };
+      } else {
+        const cat = editCat.value;
+        const flavor = editFlavor.value;
+        const qty = Math.max(1, Number(editQty.value || 1));
+        const edge = editEdge.value;
+        const spec = SPECS[cat];
+        updated = { ...old, date: editDate.value, customer: editCustomer.value.trim() || 'Tanpa Nama', category: cat, flavor, edge, qty, label: `${spec.name} (${flavor}) x${qty}`, omzet: qty * spec.price, cost: qty * spec.cost, _pending: true };
+      }
+      allTx = allTx.map(x => x.docId === docId ? updated : x);
+      persistCache();
+      editModal.classList.add('hidden');
+      render();
+      if (!currentUser) return;
+      setSyncBadge('', '⏳ Sync edit...');
+      const { docId: _id, _pending, ...payload } = updated;
+      setDoc(doc(COL, docId), payload)
+        .then(() => { allTx = allTx.map(x => x.docId === docId ? { ...x, _pending: false } : x); persistCache(); setSyncBadge('ok', '🟢 Tersinkron Cloud'); render(); })
+        .catch(err => { console.error(err); setSyncBadge('err', '🔴 Gagal edit'); });
+    };
+
     resetBtn.onclick = async () => {
       if (!confirm('Hapus SEMUA riwayat transaksi dari Cloud?')) return;
       allTx = []; persistCache(); render();
@@ -667,7 +767,7 @@
       if (!currentUser) return;
       deleteDoc(doc(db, 'cibel_transactions', docId)).catch(console.error);
     };
-    window.pickDate = (d) => { activeDate.value = d; render(); };
+    window.pickDate = (d) => { rangeFilter = null; showAll = false; toggleAllBtn.textContent = 'Lihat Semua Tanggal'; activeDate.value = d; render(); };
 
     function updateCharts(data) {
       if (typeof Chart === 'undefined') return;
@@ -675,44 +775,28 @@
       const omzetSeries = dates.map(d => data.filter(x => x.date === d && x.type === 'sale').reduce((s, x) => s + x.omzet, 0));
       const labaSeries = dates.map(d => {
         const day = data.filter(x => x.date === d);
-        const o = day.filter(x => x.type === 'sale').reduce((s, x) => s + x.omzet, 0);
-        const c = day.reduce((s, x) => s + x.cost, 0);
-        return o - c;
+        return day.filter(x => x.type === 'sale').reduce((s, x) => s + x.omzet, 0) - day.reduce((s, x) => s + x.cost, 0);
       });
-
       if (!trendChart) {
         trendChart = new Chart(document.getElementById('trendChart'), {
           type: 'line',
-          data: {
-            labels: dates,
-            datasets: [
-              { label: 'Omzet', data: omzetSeries, borderColor: '#b84a72', backgroundColor: 'rgba(184,74,114,0.12)', tension: 0.3 },
-              { label: 'Laba Bersih', data: labaSeries, borderColor: '#1f6f54', backgroundColor: 'rgba(31,111,84,0.12)', tension: 0.3 }
-            ]
-          },
+          data: { labels: dates, datasets: [
+            { label: 'Omzet', data: omzetSeries, borderColor: '#b84a72', backgroundColor: 'rgba(184,74,114,0.12)', tension: 0.3 },
+            { label: 'Laba Bersih', data: labaSeries, borderColor: '#1f6f54', backgroundColor: 'rgba(31,111,84,0.12)', tension: 0.3 }
+          ]},
           options: { responsive: true, maintainAspectRatio: false }
         });
       } else {
-        trendChart.data.labels = dates;
-        trendChart.data.datasets[0].data = omzetSeries;
-        trendChart.data.datasets[1].data = labaSeries;
-        trendChart.update();
+        trendChart.data.labels = dates; trendChart.data.datasets[0].data = omzetSeries; trendChart.data.datasets[1].data = labaSeries; trendChart.update();
       }
-
       const flavorTotals = CIRENG_FLAVORS.map(f => data.filter(x => (x.category === 'cireng_3' || x.category === 'cireng_5') && x.flavor === f).reduce((s, x) => s + x.qty, 0));
       if (!flavorChart) {
         flavorChart = new Chart(document.getElementById('flavorChart'), {
           type: 'bar',
-          data: {
-            labels: CIRENG_FLAVORS,
-            datasets: [{ label: 'Total Pack', data: flavorTotals, backgroundColor: '#d487a4', borderRadius: 8 }]
-          },
+          data: { labels: CIRENG_FLAVORS, datasets: [{ label: 'Total Pack', data: flavorTotals, backgroundColor: '#d487a4', borderRadius: 8 }] },
           options: { responsive: true, maintainAspectRatio: false }
         });
-      } else {
-        flavorChart.data.datasets[0].data = flavorTotals;
-        flavorChart.update();
-      }
+      } else { flavorChart.data.datasets[0].data = flavorTotals; flavorChart.update(); }
     }
 
     function renderCalendarStrip(data, selectedDate) {
@@ -721,9 +805,7 @@
       const sorted = Array.from(dates).sort().reverse().slice(0, 14);
       calStrip.innerHTML = sorted.map(d => {
         const daySales = data.filter(x => x.date === d && x.type === 'sale').reduce((s, x) => s + x.omzet, 0);
-        return `<button type="button" class="day-btn ${d === selectedDate ? 'active' : ''}" onclick="pickDate('${d}')">
-          <strong>${d}</strong><small>${daySales ? rp(daySales) : 'Belum ada jual'}</small>
-        </button>`;
+        return `<button type="button" class="day-btn ${d === selectedDate ? 'active' : ''}" onclick="pickDate('${d}')"><strong>${d}</strong><small>${daySales ? rp(daySales) : 'Belum ada jual'}</small></button>`;
       }).join('');
     }
 
@@ -734,15 +816,10 @@
 
       const dayTx = data.filter(x => x.date === selectedDate);
       let omzet = 0, hpp = 0, opex = 0, qtyDay = 0;
-      dayTx.forEach(t => {
-        if (t.type === 'sale') { omzet += t.omzet; hpp += t.cost; qtyDay += Number(t.qty || 0); }
-        else { opex += t.cost; }
-      });
+      dayTx.forEach(t => { if (t.type === 'sale') { omzet += t.omzet; hpp += t.cost; qtyDay += Number(t.qty || 0); } else { opex += t.cost; } });
       const laba = omzet - hpp - opex;
-
       const allOmzet = data.filter(x => x.type === 'sale').reduce((s, x) => s + x.omzet, 0);
-      const allCost = data.reduce((s, x) => s + x.cost, 0);
-      const allLaba = allOmzet - allCost;
+      const allLaba = allOmzet - data.reduce((s, x) => s + x.cost, 0);
 
       dOmzet.textContent = rp(omzet); dHpp.textContent = rp(hpp); dOpex.textContent = rp(opex);
       dLaba.textContent = rp(laba); dLaba.className = 'val ' + (laba >= 0 ? 'pos' : 'neg');
@@ -761,7 +838,6 @@
       })).sort((a, b) => b.dayQty - a.dayQty || b.totalQty - a.totalQty);
       flavorRank.innerHTML = stats.map((s, i) => `<div class="pill">${i === 0 && s.totalQty > 0 ? '🌸 ' : ''}<strong>${s.f}</strong>: hari ini ${s.dayQty} (total ${s.totalQty})</div>`).join('');
 
-      // Rekap Penjualan
       rekapDateLabel.textContent = selectedDate;
       rC3.textContent = dayTx.filter(x => x.category === 'cireng_3').reduce((s, x) => s + x.qty, 0) + ' pack';
       rC5.textContent = dayTx.filter(x => x.category === 'cireng_5').reduce((s, x) => s + x.qty, 0) + ' pack';
@@ -778,21 +854,26 @@
         ? custRows.map(([name, v]) => `<tr><td>${name}</td><td>${v.orders}</td><td>${v.qty}</td><td>${rp(v.omzet)}</td></tr>`).join('')
         : `<tr><td colspan="4" style="color:var(--muted)">Belum ada pesanan di tanggal ini.</td></tr>`;
 
-      // Laba Rugi & Riwayat
+      const { label, rows } = getFilteredTx();
+      let pOmzet = 0, pHpp = 0, pOpex = 0;
+      rows.forEach(t => { if (t.type === 'sale') { pOmzet += t.omzet; pHpp += t.cost; } else { pOpex += t.cost; } });
       pnlSummary.innerHTML = `
-        <div class="pill">Omzet: <strong>${rp(omzet)}</strong></div>
-        <div class="pill">HPP: <strong>${rp(hpp)}</strong></div>
-        <div class="pill">Operasional: <strong>${rp(opex)}</strong></div>
-        <div class="pill">Laba Bersih: <strong>${rp(laba)}</strong></div>
+        <div class="pill">Omzet: <strong>${rp(pOmzet)}</strong></div>
+        <div class="pill">HPP: <strong>${rp(pHpp)}</strong></div>
+        <div class="pill">Operasional: <strong>${rp(pOpex)}</strong></div>
+        <div class="pill">Laba Bersih: <strong>${rp(pOmzet - pHpp - pOpex)}</strong></div>
       `;
-      tblDateLabel.textContent = showAll ? 'Semua Tanggal' : selectedDate;
-      const rows = showAll ? data : dayTx;
+
+      tblDateLabel.textContent = label;
       txBody.innerHTML = rows.length ? rows.map(t => {
         const badge = t.edge === 'Pedas' ? `<span class="badge badge-pedas">Pedas</span>` : (t.edge === 'Original' ? `<span class="badge badge-ori">Original</span>` : '-');
         return `<tr>
           <td>${t.date}</td><td>${t.customer || '-'}</td><td>${t.label}</td><td>${badge}</td>
           <td>${t.type === 'sale' ? rp(t.omzet) : '-'}</td><td>${rp(t.cost)}</td>
-          <td><button type="button" class="danger mini-btn" onclick="delTx('${t.docId}')">Hapus</button></td>
+          <td class="row-actions">
+            <button type="button" class="secondary mini-btn" onclick="openEditTx('${t.docId}')">Edit</button>
+            <button type="button" class="danger mini-btn" onclick="delTx('${t.docId}')">Hapus</button>
+          </td>
         </tr>`;
       }).join('') : `<tr><td colspan="7" style="color:var(--muted)">Belum ada transaksi.</td></tr>`;
 
