@@ -6,38 +6,38 @@
   <title>Laporan Keuangan Cireng & Cilok</title>
   <style>
     :root {
-      --bg: #fff6f8;
+      --bg: #faf5f6;
       --card: #ffffff;
-      --card2: #fff0f4;
-      --text: #4a2c38;
-      --muted: #8f6575;
-      --accent: #ec4899;
-      --accent-soft: #fbcfe8;
-      --danger: #e11d48;
-      --amber: #db2777;
-      --border: #f9d5e2;
+      --card2: #f6eef1;
+      --text: #2e2027;
+      --muted: #6e5963;
+      --accent: #b84a72;
+      --accent-hover: #9f3b60;
+      --danger: #b42348;
+      --amber: #9d385c;
+      --border: #ead7de;
     }
-    * { box-sizing: border-box; font-family: "Quicksand", "Nunito", system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; font-family: "Plus Jakarta Sans", "Nunito", system-ui, -apple-system, sans-serif; }
     body {
       margin: 0;
       background:
-        radial-gradient(circle at top left, #ffe4ec 0%, transparent 42%),
-        radial-gradient(circle at bottom right, #fff1e6 0%, transparent 45%),
+        radial-gradient(circle at 12% 0%, #f5e6ec 0%, transparent 38%),
+        radial-gradient(circle at 92% 100%, #f5ece4 0%, transparent 40%),
         var(--bg);
       color: var(--text);
-      padding: 18px;
+      padding: 20px;
     }
     .wrap { max-width: 1180px; margin: 0 auto; }
-    h1 { margin: 0 0 4px; font-size: 1.55rem; color: #9d174d; letter-spacing: -0.01em; }
-    h1::before { content: "🍓 "; }
-    .sub { color: var(--muted); margin: 0 0 16px; font-size: 0.9rem; }
+    h1 { margin: 0 0 4px; font-size: 1.48rem; font-weight: 700; color: #3a1d2a; letter-spacing: -0.02em; }
+    h1::before { content: "🌸 "; font-size: 1.25rem; }
+    .sub { color: var(--muted); margin: 0 0 16px; font-size: 0.88rem; }
     .card {
       background: var(--card);
-      border-radius: 20px;
+      border-radius: 16px;
       padding: 18px;
-      border: 1.5px solid var(--border);
+      border: 1px solid var(--border);
       margin-bottom: 14px;
-      box-shadow: 0 10px 26px -14px rgba(219, 39, 119, 0.22);
+      box-shadow: 0 4px 18px -10px rgba(58, 29, 42, 0.12);
     }
     .cal-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .cal-strip { display: flex; gap: 8px; overflow-x: auto; padding-top: 12px; padding-bottom: 4px; }
@@ -45,81 +45,82 @@
       flex: 0 0 auto;
       min-width: 112px;
       padding: 9px 12px;
-      border-radius: 16px;
-      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      border: 1px solid var(--border);
       background: var(--card2);
       color: var(--text);
       cursor: pointer;
       text-align: left;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
-    .day-btn:hover { transform: translateY(-2px); }
+    .day-btn:hover { border-color: #d6a9ba; }
     .day-btn.active {
       border-color: var(--accent);
-      background: linear-gradient(135deg, #fce7f3, #ffe4e6);
-      box-shadow: 0 6px 14px -8px rgba(236, 72, 153, 0.55);
+      background: #f9e8ef;
+      box-shadow: inset 0 0 0 1px rgba(184, 74, 114, 0.25);
     }
     .day-btn small { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 2px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 14px; }
-    .grid .card { margin-bottom: 0; background: linear-gradient(180deg, #ffffff 0%, #fff8fa 100%); }
-    .label { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
-    .val { font-size: 1.25rem; font-weight: 800; margin-top: 5px; color: #831843; }
-    .pos { color: #db2777; } .neg { color: var(--danger); }
+    .grid .card { margin-bottom: 0; }
+    .label { color: var(--muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .val { font-size: 1.28rem; font-weight: 700; margin-top: 6px; color: #2e2027; font-variant-numeric: tabular-nums; }
+    .pos { color: #1f6f54; } .neg { color: var(--danger); }
     .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
-    label { display: block; font-size: 0.83rem; color: var(--muted); margin-top: 8px; font-weight: 600; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 8px; font-weight: 600; }
     input, select, button {
       width: 100%;
       padding: 9px 11px;
-      border-radius: 12px;
-      border: 1.5px solid var(--border);
-      background: #fff9fb;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fcf9fa;
       color: var(--text);
       margin-top: 4px;
       outline: none;
     }
-    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.14); }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(184, 74, 114, 0.14); background: #ffffff; }
     button {
-      background: linear-gradient(135deg, #f472b6, #ec4899);
+      background: var(--accent);
       color: #ffffff;
-      font-weight: 700;
+      font-weight: 600;
       border: none;
       cursor: pointer;
       margin-top: 12px;
-      border-radius: 14px;
-      box-shadow: 0 8px 18px -10px rgba(236, 72, 153, 0.7);
-      transition: transform 0.14s ease, filter 0.14s ease;
+      border-radius: 10px;
+      transition: background 0.15s ease;
     }
-    button:hover { transform: translateY(-1px); filter: brightness(1.03); }
-    button.secondary { background: #fce7f3; color: #9d174d; border: 1px solid #f9a8d4; box-shadow: none; }
-    button.danger { background: #ffe4e6; color: #be123c; border: 1px solid #fda4af; box-shadow: none; }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: var(--card2); color: #4a2334; border: 1px solid var(--border); }
+    button.secondary:hover { background: #efe2e7; }
+    button.danger { background: #fdf2f4; color: var(--danger); border: 1px solid #f2c4cf; }
+    button.danger:hover { background: #fae3e8; }
     .rank-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .pill {
       background: var(--card2);
-      border: 1.5px solid var(--border);
+      border: 1px solid var(--border);
       border-radius: 999px;
       padding: 6px 13px;
       font-size: 0.82rem;
       color: var(--text);
     }
     .pill strong { color: var(--amber); }
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
-    .badge-pedas { background: #ffe4e6; color: #be123c; border: 1px solid #fda4af; }
-    .badge-ori { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; }
+    .badge-pedas { background: #fbe4ea; color: #9f1d42; border: 1px solid #f1b8c8; }
+    .badge-ori { background: #f3ede6; color: #6b533b; border: 1px solid #dfd2c3; }
     .table-wrap {
       overflow-x: auto;
       max-height: 460px;
       overflow-y: auto;
-      border: 1.5px solid var(--border);
-      border-radius: 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
       background: #ffffff;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { padding: 8px 8px; border-bottom: 1px solid #fce7f3; text-align: left; white-space: nowrap; }
-    th { position: sticky; top: 0; background: #fdf2f8; color: #9d174d; z-index: 1; font-weight: 700; }
-    tbody tr:hover { background: #fff7fa; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid #f1e6ea; text-align: left; white-space: nowrap; }
+    th { position: sticky; top: 0; background: #f9f2f5; color: #4a2334; z-index: 1; font-weight: 700; }
+    tbody tr:hover { background: #fcf7f9; }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .mini-btn { width: auto; margin: 0; padding: 7px 12px; font-size: 0.8rem; border-radius: 12px; }
-    .po-input { min-width: 110px; margin-top: 0; padding: 6px 8px; border-radius: 10px; }
+    .mini-btn { width: auto; margin: 0; padding: 7px 12px; font-size: 0.8rem; border-radius: 10px; }
+    .po-input { min-width: 110px; margin-top: 0; padding: 6px 8px; border-radius: 8px; }
   </style>
 </head>
 <body>
@@ -158,7 +159,7 @@
     <form class="card" id="poForm">
       <div class="row-actions" style="justify-content:space-between;margin-bottom:10px">
         <div>
-          <h3 style="margin:0;color:#9d174d">🌷 Form Pesanan Harian (Maks 30 Baris Awal)</h3>
+          <h3 style="margin:0;color:#3a1d2a">Form Pesanan Harian (Maks 30 Baris Awal)</h3>
           <div class="sub" style="margin:2px 0 0">Isi nama, pilih paket, rasa, qty, dan pinggir (Pedas / Original). Baris kosong otomatis diabaikan.</div>
         </div>
         <div class="row-actions">
@@ -193,21 +194,21 @@
 
     <div class="two">
       <form class="card" id="expenseForm">
-        <h3 style="margin:0;color:#9d174d">🧁 Catat Biaya Operasional</h3>
+        <h3 style="margin:0;color:#3a1d2a">Catat Biaya Operasional</h3>
         <label>Keterangan <input type="text" id="expNote" placeholder="Contoh: Gas, plastik, bensin" required /></label>
         <label>Nominal (Rp) <input type="number" id="expAmount" min="1" required /></label>
         <button type="submit" class="secondary">Simpan Pengeluaran Tanggal Ini</button>
       </form>
 
       <div class="card">
-        <h3 style="margin:0 0 6px;color:#9d174d">🎀 Ringkasan Cepat</h3>
+        <h3 style="margin:0 0 6px;color:#3a1d2a">Ringkasan Cepat</h3>
         <p class="sub" style="margin:0">Setiap kali kamu klik <strong>Simpan Semua Pesanan</strong>, semua baris terisi langsung masuk ke riwayat transaksi tanggal aktif dan ikut menghitung omzet, HPP, laba bersih, serta rekap Pedas/Original.</p>
       </div>
     </div>
 
     <div class="card">
       <div class="row-actions" style="justify-content:space-between;margin-bottom:10px">
-        <h3 style="margin:0;color:#9d174d">📒 Riwayat Transaksi (<span id="tblDateLabel"></span>)</h3>
+        <h3 style="margin:0;color:#3a1d2a">Riwayat Transaksi (<span id="tblDateLabel"></span>)</h3>
         <div class="row-actions">
           <button type="button" class="secondary mini-btn" id="toggleAllBtn">Lihat Semua Tanggal</button>
           <button type="button" class="danger mini-btn" id="resetBtn">Reset Data</button>
