@@ -43,6 +43,7 @@
       margin-bottom: 14px;
       box-shadow: 0 4px 18px -10px rgba(58, 29, 42, 0.12);
     }
+    .auth-card { max-width: 430px; margin: 36px auto; }
     .cal-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .cal-strip { display: flex; gap: 8px; overflow-x: auto; padding-top: 12px; padding-bottom: 4px; }
     .day-btn {
@@ -125,6 +126,8 @@
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .mini-btn { width: auto; margin: 0; padding: 7px 12px; font-size: 0.8rem; border-radius: 10px; }
     .po-input { min-width: 110px; margin-top: 0; padding: 6px 8px; border-radius: 8px; }
+    .err-msg { color: var(--danger); font-size: 0.83rem; margin-top: 8px; min-height: 18px; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
@@ -134,106 +137,122 @@
         <h1>Laporan Keuangan Cireng & Cilok</h1>
         <p class="sub">Rekap PO per nama (hingga 30+ orang) • Cireng modal Rp3.200/pc (isi 3 @Rp12.000, isi 5 @Rp20.000) • Cilok modal Rp10.000 (@Rp13.000)</p>
       </div>
-      <div class="sync-badge" id="syncStatus">Menghubungkan ke Cloud...</div>
+      <div class="row-actions">
+        <div class="sync-badge" id="syncStatus">Belum login</div>
+        <span class="pill hidden" id="userPill"></span>
+        <button type="button" class="secondary mini-btn hidden" id="logoutBtn">Keluar</button>
+      </div>
     </div>
 
-    <div class="card">
-      <div class="cal-bar">
-        <div style="flex:1;min-width:210px">
-          <label for="activeDate" style="margin:0">Pilih Tanggal (Klik untuk Kalender)</label>
-          <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
-            <input type="date" id="activeDate" style="margin-top:0;cursor:pointer" />
-            <button type="button" class="secondary mini-btn" id="openCalBtn" title="Buka Kalender">📅</button>
-          </div>
-        </div>
-        <button type="button" class="secondary mini-btn" style="margin-top:20px" id="todayBtn">Hari Ini</button>
-      </div>
-      <div class="cal-strip" id="calStrip"></div>
-    </div>
-
-    <div class="grid">
-      <div class="card"><div class="label">Rekap Omzet Tanggal Ini</div><div class="val" id="dOmzet">Rp0</div></div>
-      <div class="card"><div class="label">HPP Produk Tanggal Ini</div><div class="val" id="dHpp">Rp0</div></div>
-      <div class="card"><div class="label">Operasional Tanggal Ini</div><div class="val" id="dOpex">Rp0</div></div>
-      <div class="card"><div class="label">Laba Bersih Tanggal Ini</div><div class="val pos" id="dLaba">Rp0</div></div>
-    </div>
-
-    <div class="card">
-      <div class="label">Rekap Pinggir Tanggal Ini</div>
-      <div class="rank-list" id="edgeSummary"></div>
-      <div class="label" style="margin-top:12px">Rasa Cireng Paling Laku (Isi 3 & Isi 5 — Tanggal Dipilih & Total)</div>
-      <div class="rank-list" id="flavorRank"></div>
-    </div>
-
-    <form class="card" id="poForm">
-      <div class="row-actions" style="justify-content:space-between;margin-bottom:10px">
-        <div>
-          <h3 style="margin:0;color:#3a1d2a">Form Pesanan Harian (Maks 30 Baris Awal)</h3>
-          <div class="sub" style="margin:2px 0 0">Isi nama, pilih paket, rasa, qty, dan pinggir (Pedas / Original). Baris kosong otomatis diabaikan.</div>
-        </div>
-        <div class="row-actions">
-          <button type="button" class="secondary mini-btn" id="addRowBtn">+ Tambah Baris</button>
-          <button type="button" class="secondary mini-btn" id="clearRowsBtn">Kosongkan Form</button>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Nama Pemesan</th>
-              <th>Paket / Jenis</th>
-              <th>Rasa</th>
-              <th>Qty</th>
-              <th>Pinggir</th>
-              <th>Subtotal</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="poRowsBody"></tbody>
-        </table>
-      </div>
-
-      <div class="row-actions" style="justify-content:space-between;margin-top:12px">
-        <div class="pill">Estimasi Total PO: <strong id="poEstimate">Rp0</strong></div>
-        <button type="submit" id="savePoBtn" class="mini-btn" style="padding:10px 18px;font-size:0.9rem">Simpan Semua Pesanan ke Tanggal Ini</button>
-      </div>
+    <form class="card auth-card" id="loginForm">
+      <h3 style="margin:0 0 4px;color:#3a1d2a">Login Akun Keluarga</h3>
+      <p class="sub" style="margin:0 0 10px">Khusus akun terdaftar untuk sinkronisasi otomatis.</p>
+      <label>Email <input type="email" id="loginEmail" placeholder="wildanichlasulamal2@gmail.com" required /></label>
+      <label>Password <input type="password" id="loginPassword" required /></label>
+      <button type="submit" id="loginBtn">Masuk</button>
+      <div class="err-msg" id="loginErr"></div>
     </form>
 
-    <div class="two">
-      <form class="card" id="expenseForm">
-        <h3 style="margin:0;color:#3a1d2a">Catat Biaya Operasional</h3>
-        <label>Keterangan <input type="text" id="expNote" placeholder="Contoh: Gas, plastik, bensin" required /></label>
-        <label>Nominal (Rp) <input type="number" id="expAmount" min="1" required /></label>
-        <button type="submit" id="saveExpBtn" class="secondary">Simpan Pengeluaran Tanggal Ini</button>
-      </form>
+    <div id="appContent" class="hidden">
+      <div class="card">
+        <div class="cal-bar">
+          <div style="flex:1;min-width:210px">
+            <label for="activeDate" style="margin:0">Pilih Tanggal (Klik untuk Kalender)</label>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+              <input type="date" id="activeDate" style="margin-top:0;cursor:pointer" />
+              <button type="button" class="secondary mini-btn" id="openCalBtn" title="Buka Kalender">📅</button>
+            </div>
+          </div>
+          <button type="button" class="secondary mini-btn" style="margin-top:20px" id="todayBtn">Hari Ini</button>
+        </div>
+        <div class="cal-strip" id="calStrip"></div>
+      </div>
+
+      <div class="grid">
+        <div class="card"><div class="label">Rekap Omzet Tanggal Ini</div><div class="val" id="dOmzet">Rp0</div></div>
+        <div class="card"><div class="label">HPP Produk Tanggal Ini</div><div class="val" id="dHpp">Rp0</div></div>
+        <div class="card"><div class="label">Operasional Tanggal Ini</div><div class="val" id="dOpex">Rp0</div></div>
+        <div class="card"><div class="label">Laba Bersih Tanggal Ini</div><div class="val pos" id="dLaba">Rp0</div></div>
+      </div>
 
       <div class="card">
-        <h3 style="margin:0 0 6px;color:#3a1d2a">Sinkronisasi Otomatis</h3>
-        <p class="sub" style="margin:0">Simpan langsung terasa instan di layar, lalu otomatis tersinkron ke <strong>Firebase Firestore</strong> agar di HP istri ikut berubah sendiri.</p>
+        <div class="label">Rekap Pinggir Tanggal Ini</div>
+        <div class="rank-list" id="edgeSummary"></div>
+        <div class="label" style="margin-top:12px">Rasa Cireng Paling Laku (Isi 3 & Isi 5 — Tanggal Dipilih & Total)</div>
+        <div class="rank-list" id="flavorRank"></div>
       </div>
-    </div>
 
-    <div class="card">
-      <div class="row-actions" style="justify-content:space-between;margin-bottom:10px">
-        <h3 style="margin:0;color:#3a1d2a">Riwayat Transaksi (<span id="tblDateLabel"></span>)</h3>
-        <div class="row-actions">
-          <button type="button" class="secondary mini-btn" id="toggleAllBtn">Lihat Semua Tanggal</button>
-          <button type="button" class="danger mini-btn" id="resetBtn">Reset Data</button>
+      <form class="card" id="poForm">
+        <div class="row-actions" style="justify-content:space-between;margin-bottom:10px">
+          <div>
+            <h3 style="margin:0;color:#3a1d2a">Form Pesanan Harian (Maks 30 Baris Awal)</h3>
+            <div class="sub" style="margin:2px 0 0">Isi nama, pilih paket, rasa, qty, dan pinggir (Pedas / Original). Baris kosong otomatis diabaikan.</div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="secondary mini-btn" id="addRowBtn">+ Tambah Baris</button>
+            <button type="button" class="secondary mini-btn" id="clearRowsBtn">Kosongkan Form</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nama Pemesan</th>
+                <th>Paket / Jenis</th>
+                <th>Rasa</th>
+                <th>Qty</th>
+                <th>Pinggir</th>
+                <th>Subtotal</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="poRowsBody"></tbody>
+          </table>
+        </div>
+
+        <div class="row-actions" style="justify-content:space-between;margin-top:12px">
+          <div class="pill">Estimasi Total PO: <strong id="poEstimate">Rp0</strong></div>
+          <button type="submit" id="savePoBtn" class="mini-btn" style="padding:10px 18px;font-size:0.9rem">Simpan Semua Pesanan ke Tanggal Ini</button>
+        </div>
+      </form>
+
+      <div class="two">
+        <form class="card" id="expenseForm">
+          <h3 style="margin:0;color:#3a1d2a">Catat Biaya Operasional</h3>
+          <label>Keterangan <input type="text" id="expNote" placeholder="Contoh: Gas, plastik, bensin" required /></label>
+          <label>Nominal (Rp) <input type="number" id="expAmount" min="1" required /></label>
+          <button type="submit" id="saveExpBtn" class="secondary">Simpan Pengeluaran Tanggal Ini</button>
+        </form>
+
+        <div class="card">
+          <h3 style="margin:0 0 6px;color:#3a1d2a">Sinkronisasi Otomatis</h3>
+          <p class="sub" style="margin:0">Simpan langsung terasa instan di layar, lalu otomatis tersinkron ke <strong>Firebase Firestore</strong> agar di HP istri ikut berubah sendiri.</p>
         </div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Tanggal</th><th>Nama</th><th>Detail</th><th>Pinggir</th><th>Omzet</th><th>HPP/Biaya</th><th>Aksi</th></tr></thead>
-          <tbody id="txBody"></tbody>
-        </table>
+
+      <div class="card">
+        <div class="row-actions" style="justify-content:space-between;margin-bottom:10px">
+          <h3 style="margin:0;color:#3a1d2a">Riwayat Transaksi (<span id="tblDateLabel"></span>)</h3>
+          <div class="row-actions">
+            <button type="button" class="secondary mini-btn" id="toggleAllBtn">Lihat Semua Tanggal</button>
+            <button type="button" class="danger mini-btn" id="resetBtn">Reset Data</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tanggal</th><th>Nama</th><th>Detail</th><th>Pinggir</th><th>Omzet</th><th>HPP/Biaya</th><th>Aksi</th></tr></thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
       collection, setDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, writeBatch
@@ -249,8 +268,14 @@
       measurementId: "G-T04XDCQRK5"
     };
 
+    const ALLOWED_EMAILS = [
+      'wildanichlasulamal2@gmail.com',
+      'salabilfadillah1234@gmail.com'
+    ];
     const CACHE_KEY = 'cibel_tx_cloud_cache_v1';
+
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = initializeFirestore(app, {
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
     });
@@ -267,6 +292,15 @@
 
     const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
     const todayStr = () => new Date().toISOString().slice(0, 10);
+
+    const loginForm = document.getElementById('loginForm');
+    const loginEmail = document.getElementById('loginEmail');
+    const loginPassword = document.getElementById('loginPassword');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginErr = document.getElementById('loginErr');
+    const appContent = document.getElementById('appContent');
+    const userPill = document.getElementById('userPill');
+    const logoutBtn = document.getElementById('logoutBtn');
 
     const poRowsBody = document.getElementById('poRowsBody');
     const syncStatus = document.getElementById('syncStatus');
@@ -295,6 +329,8 @@
     let allTx = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
     let rowCounter = 0;
     let showAll = false;
+    let currentUser = null;
+    let unsubSnapshot = null;
 
     function setSyncBadge(state, text) {
       syncStatus.className = 'sync-badge' + (state ? ' ' + state : '');
@@ -410,21 +446,71 @@
       render();
     };
 
-    // Real-time listener Firestore -> otomatis mengubah tampilan di HP istri
-    const q = query(COL, orderBy('createdAt', 'desc'));
-    onSnapshot(q, (snap) => {
-      const serverDocs = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
-      const pendingLocal = allTx.filter(x => x._pending && !serverDocs.some(s => s.docId === x.docId));
-      allTx = [...pendingLocal, ...serverDocs];
-      persistCache();
-      setSyncBadge('ok', '🟢 Tersinkron Cloud');
-      render();
-    }, (err) => {
-      console.error(err);
-      setSyncBadge('err', '🔴 Gagal sync: ' + (err.code || 'cek rules'));
+    loginForm.onsubmit = async (e) => {
+      e.preventDefault();
+      loginErr.textContent = '';
+      loginBtn.disabled = true;
+      try {
+        const email = loginEmail.value.trim().toLowerCase();
+        if (!ALLOWED_EMAILS.includes(email)) {
+          throw new Error('Email ini tidak terdaftar untuk akses keluarga.');
+        }
+        await signInWithEmailAndPassword(auth, email, loginPassword.value);
+        loginPassword.value = '';
+      } catch (err) {
+        loginErr.textContent = err.code || err.message || 'Gagal login.';
+      } finally {
+        loginBtn.disabled = false;
+      }
+    };
+
+    logoutBtn.onclick = async () => {
+      if (unsubSnapshot) { unsubSnapshot(); unsubSnapshot = null; }
+      await signOut(auth);
+    };
+
+    function startRealtimeListener() {
+      if (unsubSnapshot) unsubSnapshot();
+      const q = query(COL, orderBy('createdAt', 'desc'));
+      unsubSnapshot = onSnapshot(q, (snap) => {
+        const serverDocs = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+        const pendingLocal = allTx.filter(x => x._pending && !serverDocs.some(s => s.docId === x.docId));
+        allTx = [...pendingLocal, ...serverDocs];
+        persistCache();
+        setSyncBadge('ok', '🟢 Tersinkron Cloud');
+        render();
+      }, (err) => {
+        console.error(err);
+        setSyncBadge('err', '🔴 Gagal sync: ' + (err.code || 'cek rules'));
+      });
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      const email = (user?.email || '').toLowerCase();
+      if (user && ALLOWED_EMAILS.includes(email)) {
+        currentUser = user;
+        loginForm.classList.add('hidden');
+        appContent.classList.remove('hidden');
+        userPill.textContent = email;
+        userPill.classList.remove('hidden');
+        logoutBtn.classList.remove('hidden');
+        setSyncBadge('', '⏳ Menghubungkan...');
+        render();
+        startRealtimeListener();
+      } else {
+        if (user) await signOut(auth);
+        currentUser = null;
+        if (unsubSnapshot) { unsubSnapshot(); unsubSnapshot = null; }
+        appContent.classList.add('hidden');
+        userPill.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+        setSyncBadge('', 'Belum login');
+      }
     });
 
     function syncBatchBackground(entries) {
+      if (!currentUser) return setSyncBadge('err', '🔴 Belum login');
       setSyncBadge('', '⏳ Sync ke HP istri...');
       const batch = writeBatch(db);
       entries.forEach(item => {
@@ -490,7 +576,6 @@
 
       if (!entries.length) return alert('Isi minimal 1 baris pesanan dengan Qty lebih dari 0.');
 
-      // Simpan & update UI langsung (tanpa menahan tombol)
       allTx = [...entries, ...allTx];
       persistCache();
       resetPoForm(INITIAL_ROWS);
@@ -521,6 +606,7 @@
       persistCache();
       render();
 
+      if (!currentUser) return setSyncBadge('err', '🔴 Belum login');
       setSyncBadge('', '⏳ Sync ke HP istri...');
       setDoc(doc(COL, item.docId), {
         type: item.type,
@@ -549,6 +635,7 @@
       allTx = [];
       persistCache();
       render();
+      if (!currentUser) return setSyncBadge('err', '🔴 Belum login');
       setSyncBadge('', '⏳ Menghapus di Cloud...');
       try {
         const snap = await getDocs(COL);
@@ -566,6 +653,7 @@
       allTx = allTx.filter(x => x.docId !== docId);
       persistCache();
       render();
+      if (!currentUser) return setSyncBadge('err', '🔴 Belum login');
       setSyncBadge('', '⏳ Menghapus di Cloud...');
       deleteDoc(doc(db, 'cibel_transactions', docId))
         .then(() => setSyncBadge('ok', '🟢 Tersinkron Cloud'))
@@ -643,8 +731,6 @@
         </tr>`;
       }).join('') : `<tr><td colspan="7" style="color:var(--muted)">Belum ada transaksi pada tanggal ini.</td></tr>`;
     }
-
-    render();
   </script>
 </body>
 </html>
