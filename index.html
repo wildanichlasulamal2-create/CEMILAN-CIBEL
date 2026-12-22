@@ -126,7 +126,7 @@
       position:fixed;
       inset:0;
       background:url("login-bg.jpeg") center/cover no-repeat;
-      filter:blur(6px) saturate(1.05);
+      filter:blur(5px) saturate(1.06);
       transform:scale(1.05);
       z-index:0;
       pointer-events:none;
@@ -137,21 +137,21 @@
       inset:0;
       background:
         radial-gradient(rgba(184,74,114,0.16) 1.15px, transparent 1.15px),
-        linear-gradient(180deg, rgba(250,244,246,0.74), rgba(246,232,238,0.82));
+        linear-gradient(180deg, rgba(250,244,246,0.62), rgba(246,232,238,0.72));
       background-size:18px 18px, 100% 100%;
-      z-index:0;
+      z-index:1;
       pointer-events:none;
     }
     .auth-wrap.login-polaroid-v3 > *{
       position:relative;
-      z-index:1;
+      z-index:2;
     }
     /* login-custom-bg-end */
 
   </style>
 </head>
 <body>
-  <div class="auth-wrap" id="loginWrap">
+  <div class="auth-wrap login-polaroid-v3" id="loginWrap">
     <form class="auth-card" id="loginForm">
       <div class="brand" style="padding:0 0 12px">
         <div class="brand-badge">🌸</div>
@@ -161,7 +161,7 @@
         </div>
       </div>
       <p class="sub" style="margin:0 0 10px">Login akun keluarga untuk sinkronisasi otomatis.</p>
-      <div class="login-photo-wrap"><img src="keluarga.jpeg" alt="Foto keluarga" class="login-photo" /></div>
+      <div class="login-photo-wrap"><img src="keluarga.jpeg" alt="Foto keluarga" class="login-photo" /><div class="login-polaroid-caption">Catatan manis Cibel Desk</div><span class="family-stamp">EDISI KELUARGA</span></div>
       <label>Email <input type="email" id="loginEmail" placeholder="wildanichlasulamal2@gmail.com" required /></label>
       <label>Password <input type="password" id="loginPassword" required /></label>
       <button type="submit" id="loginBtn">Masuk</button>
