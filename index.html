@@ -8,21 +8,21 @@
     :root { --bg: #0f172a; --card: #1e293b; --card2: #162032; --text: #f8fafc; --muted: #94a3b8; --accent: #22c55e; --danger: #ef4444; --amber: #f59e0b; --border: #334155; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; }
-    .wrap { max-width: 1040px; margin: 0 auto; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
     h1 { margin: 0 0 4px; font-size: 1.45rem; }
     .sub { color: var(--muted); margin: 0 0 16px; font-size: 0.88rem; }
     .card { background: var(--card); border-radius: 12px; padding: 16px; border: 1px solid rgba(255,255,255,0.08); margin-bottom: 14px; }
     .cal-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .cal-strip { display: flex; gap: 8px; overflow-x: auto; padding-top: 10px; }
-    .day-btn { flex: 0 0 auto; min-width: 96px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card2); color: var(--text); cursor: pointer; text-align: left; }
+    .day-btn { flex: 0 0 auto; min-width: 106px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card2); color: var(--text); cursor: pointer; text-align: left; }
     .day-btn.active { border-color: var(--accent); background: rgba(34,197,94,0.16); }
     .day-btn small { display: block; color: var(--muted); font-size: 0.72rem; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .label { color: var(--muted); font-size: 0.78rem; }
     .val { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
     .pos { color: var(--accent); } .neg { color: var(--danger); }
-    .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
-    .flavor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+    .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+    .flavor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 8px; margin-top: 8px; }
     .flavor-box { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
     label { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
     input, select, button { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); margin-top: 4px; }
@@ -32,6 +32,9 @@
     .rank-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .pill { background: var(--card2); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: 0.82rem; }
     .pill strong { color: var(--amber); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .badge-pedas { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .badge-non { background: rgba(148,163,184,0.18); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.35); }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { padding: 9px 7px; border-bottom: 1px solid var(--border); text-align: left; }
     .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -54,38 +57,38 @@
     </div>
 
     <div class="grid">
-      <div class="card"><div class="label">Rekap Omzet Hari Ini</div><div class="val" id="dOmzet">Rp0</div></div>
-      <div class="card"><div class="label">HPP Produk Hari Ini</div><div class="val" id="dHpp">Rp0</div></div>
-      <div class="card"><div class="label">Operasional Hari Ini</div><div class="val" id="dOpex">Rp0</div></div>
-      <div class="card"><div class="label">Laba Bersih Hari Ini</div><div class="val pos" id="dLaba">Rp0</div></div>
+      <div class="card"><div class="label">Rekap Omzet Tanggal Ini</div><div class="val" id="dOmzet">Rp0</div></div>
+      <div class="card"><div class="label">HPP Produk Tanggal Ini</div><div class="val" id="dHpp">Rp0</div></div>
+      <div class="card"><div class="label">Operasional Tanggal Ini</div><div class="val" id="dOpex">Rp0</div></div>
+      <div class="card"><div class="label">Laba Bersih Tanggal Ini</div><div class="val pos" id="dLaba">Rp0</div></div>
     </div>
 
     <div class="card">
-      <div class="label">Rasa Cireng Isi 3 Paling Laku (Tanggal Dipilih & Total)</div>
+      <div class="label">Rekap Pinggir Tanggal Ini</div>
+      <div class="rank-list" id="edgeSummary"></div>
+      <div class="label" style="margin-top:12px">Rasa Cireng Paling Laku (Isi 3 & Isi 5 — Tanggal Dipilih & Total)</div>
       <div class="rank-list" id="flavorRank"></div>
     </div>
 
     <div class="two">
       <form class="card" id="saleForm">
-        <h3 style="margin:0">Catat Penjualan (Cireng Isi 3 per Rasa)</h3>
-        <p class="sub" style="margin:4px 0 8px">Isi jumlah pack per rasa yang terjual pada tanggal aktif (boleh lebih dari 1 rasa sekaligus).</p>
+        <h3 style="margin:0">Catat Penjualan</h3>
+        <label>Opsi Pinggir
+          <select id="edgeOption">
+            <option value="Pedas">Pinggir: Pedas</option>
+            <option value="Tidak Pedas">Pinggir: Tidak Pedas</option>
+          </select>
+        </label>
+
+        <h4 style="margin:14px 0 4px">Cireng Isi 3 (pack per rasa — @Rp12.000)</h4>
         <div class="flavor-grid" id="cireng3Inputs"></div>
 
-        <hr style="border:0;border-top:1px solid var(--border);margin:14px 0" />
-        <h4 style="margin:0 0 6px">Varian Lain (Opsional)</h4>
-        <div class="two" style="gap:8px">
-          <div>
-            <label>Cireng Isi 5 (pack)</label>
-            <input type="number" id="cireng5Qty" min="0" value="0" />
-          </div>
-          <div>
-            <label>Cilok (porsi)</label>
-            <input type="number" id="cilokQty" min="0" value="0" />
-          </div>
-        </div>
-        <label>Rasa Cilok / Catatan Tambahan
-          <input type="text" id="extraNote" placeholder="Contoh: Cilok Goang / Kacang" />
-        </label>
+        <h4 style="margin:14px 0 4px">Cireng Isi 5 (pack per rasa — @Rp20.000)</h4>
+        <div class="flavor-grid" id="cireng5Inputs"></div>
+
+        <h4 style="margin:14px 0 4px">Cilok (porsi per rasa — @Rp13.000)</h4>
+        <div class="flavor-grid" id="cilokInputs"></div>
+
         <button type="submit">Simpan Penjualan Tanggal Ini</button>
       </form>
 
@@ -106,25 +109,32 @@
         </div>
       </div>
       <table>
-        <thead><tr><th>Tanggal</th><th>Jenis</th><th>Detail</th><th>Omzet</th><th>HPP/Biaya</th><th>Aksi</th></tr></thead>
+        <thead><tr><th>Tanggal</th><th>Jenis</th><th>Detail</th><th>Pinggir</th><th>Omzet</th><th>HPP/Biaya</th><th>Aksi</th></tr></thead>
         <tbody id="txBody"></tbody>
       </table>
     </div>
   </div>
 
   <script>
-    const KEY = 'cibel_tx_v2';
-    const FLAVORS = ['Original', 'Ayam Suwir', 'Pedas Jeletot', 'Keju', 'Sosis'];
+    const KEY = 'cibel_tx_v3';
+    const CIRENG_FLAVORS = ['Ati', 'Usus', 'Ayam', 'Jando', 'Keju Lumer'];
+    const CILOK_FLAVORS = ['Gajih', 'Ayam', 'Mix (Jando+Ayam)', 'Keju'];
     const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID');
     const todayStr = () => new Date().toISOString().slice(0, 10);
 
-    const cireng3Inputs = document.getElementById('cireng3Inputs');
-    cireng3Inputs.innerHTML = FLAVORS.map((f, i) => `
-      <div class="flavor-box">
-        <label style="margin:0">Cireng 3 - ${f}</label>
-        <input type="number" min="0" value="0" data-flavor="${f}" id="f_${i}" />
-      </div>
-    `).join('');
+    const buildInputs = (containerId, prefix, flavors) => {
+      const el = document.getElementById(containerId);
+      el.innerHTML = flavors.map((f, i) => `
+        <div class="flavor-box">
+          <label style="margin:0">${prefix} - ${f}</label>
+          <input type="number" min="0" value="0" data-cat="${prefix}" data-flavor="${f}" id="${prefix}_${i}" />
+        </div>
+      `).join('');
+    };
+
+    buildInputs('cireng3Inputs', 'cireng_3', CIRENG_FLAVORS);
+    buildInputs('cireng5Inputs', 'cireng_5', CIRENG_FLAVORS);
+    buildInputs('cilokInputs', 'cilok', CILOK_FLAVORS);
 
     let showAll = false;
     activeDate.value = todayStr();
@@ -143,6 +153,7 @@
     saleForm.onsubmit = e => {
       e.preventDefault();
       const date = activeDate.value || todayStr();
+      const edge = edgeOption.value;
       const data = load();
       let added = 0;
 
@@ -150,58 +161,30 @@
         const qty = Number(inp.value || 0);
         if (qty > 0) {
           const flavor = inp.dataset.flavor;
-          data.unshift({
-            id: Date.now() + Math.random(),
-            type: 'sale',
-            category: 'cireng_3',
-            flavor,
-            qty,
-            date,
-            label: `Cireng Isi 3 (${flavor}) x${qty}`,
-            omzet: qty * 12000,
-            cost: qty * (3200 * 3)
-          });
-          inp.value = 0;
-          added++;
+          data.unshift({ id: Date.now() + Math.random(), type: 'sale', category: 'cireng_3', flavor, edge, qty, date, label: `Cireng Isi 3 (${flavor}) x${qty}`, omzet: qty * 12000, cost: qty * 9600 });
+          inp.value = 0; added++;
         }
       });
 
-      const c5 = Number(cireng5Qty.value || 0);
-      if (c5 > 0) {
-        data.unshift({
-          id: Date.now() + Math.random(),
-          type: 'sale',
-          category: 'cireng_5',
-          flavor: extraNote.value || 'Campur',
-          qty: c5,
-          date,
-          label: `Cireng Isi 5 (${extraNote.value || 'Campur'}) x${c5}`,
-          omzet: c5 * 20000,
-          cost: c5 * (3200 * 5)
-        });
-        cireng5Qty.value = 0;
-        added++;
-      }
+      document.querySelectorAll('#cireng5Inputs input').forEach(inp => {
+        const qty = Number(inp.value || 0);
+        if (qty > 0) {
+          const flavor = inp.dataset.flavor;
+          data.unshift({ id: Date.now() + Math.random(), type: 'sale', category: 'cireng_5', flavor, edge, qty, date, label: `Cireng Isi 5 (${flavor}) x${qty}`, omzet: qty * 20000, cost: qty * 16000 });
+          inp.value = 0; added++;
+        }
+      });
 
-      const ck = Number(cilokQty.value || 0);
-      if (ck > 0) {
-        data.unshift({
-          id: Date.now() + Math.random(),
-          type: 'sale',
-          category: 'cilok',
-          flavor: extraNote.value || 'Cilok',
-          qty: ck,
-          date,
-          label: `Cilok (${extraNote.value || 'Standar'}) x${ck}`,
-          omzet: ck * 13000,
-          cost: ck * 10000
-        });
-        cilokQty.value = 0;
-        added++;
-      }
+      document.querySelectorAll('#cilokInputs input').forEach(inp => {
+        const qty = Number(inp.value || 0);
+        if (qty > 0) {
+          const flavor = inp.dataset.flavor;
+          data.unshift({ id: Date.now() + Math.random(), type: 'sale', category: 'cilok', flavor, edge, qty, date, label: `Cilok (${flavor}) x${qty}`, omzet: qty * 13000, cost: qty * 10000 });
+          inp.value = 0; added++;
+        }
+      });
 
-      if (!added) return alert('Isi minimal 1 jumlah rasa/varian terlebih dahulu.');
-      extraNote.value = '';
+      if (!added) return alert('Isi minimal 1 jumlah rasa terlebih dahulu.');
       save(data);
     };
 
@@ -209,16 +192,8 @@
       e.preventDefault();
       const date = activeDate.value || todayStr();
       const data = load();
-      data.unshift({
-        id: Date.now() + Math.random(),
-        type: 'expense',
-        date,
-        label: expNote.value,
-        omzet: 0,
-        cost: Number(expAmount.value)
-      });
-      expNote.value = '';
-      expAmount.value = '';
+      data.unshift({ id: Date.now() + Math.random(), type: 'expense', date, label: expNote.value, edge: '-', omzet: 0, cost: Number(expAmount.value) });
+      expNote.value = ''; expAmount.value = '';
       save(data);
     };
 
@@ -259,9 +234,16 @@
       dLaba.textContent = rp(laba);
       dLaba.className = 'val ' + (laba >= 0 ? 'pos' : 'neg');
 
-      const stats = FLAVORS.map(f => {
-        const dayQty = dayTx.filter(x => x.category === 'cireng_3' && x.flavor === f).reduce((s, x) => s + x.qty, 0);
-        const totalQty = data.filter(x => x.category === 'cireng_3' && x.flavor === f).reduce((s, x) => s + x.qty, 0);
+      const pedasQty = dayTx.filter(x => x.type === 'sale' && x.edge === 'Pedas').reduce((s, x) => s + x.qty, 0);
+      const nonPedasQty = dayTx.filter(x => x.type === 'sale' && x.edge === 'Tidak Pedas').reduce((s, x) => s + x.qty, 0);
+      edgeSummary.innerHTML = `
+        <div class="pill">🌶️ <strong>Pedas</strong>: ${pedasQty} item</div>
+        <div class="pill">🫧 <strong>Tidak Pedas</strong>: ${nonPedasQty} item</div>
+      `;
+
+      const stats = CIRENG_FLAVORS.map(f => {
+        const dayQty = dayTx.filter(x => (x.category === 'cireng_3' || x.category === 'cireng_5') && x.flavor === f).reduce((s, x) => s + x.qty, 0);
+        const totalQty = data.filter(x => (x.category === 'cireng_3' || x.category === 'cireng_5') && x.flavor === f).reduce((s, x) => s + x.qty, 0);
         return { f, dayQty, totalQty };
       }).sort((a, b) => b.dayQty - a.dayQty || b.totalQty - a.totalQty);
 
@@ -271,16 +253,20 @@
 
       tblDateLabel.textContent = showAll ? 'Semua Tanggal' : selectedDate;
       const rows = showAll ? data : dayTx;
-      txBody.innerHTML = rows.length ? rows.map(t => `
-        <tr>
+      txBody.innerHTML = rows.length ? rows.map(t => {
+        const badge = t.edge === 'Pedas'
+          ? `<span class="badge badge-pedas">Pedas</span>`
+          : (t.edge === 'Tidak Pedas' ? `<span class="badge badge-non">Tidak Pedas</span>` : '-');
+        return `<tr>
           <td>${t.date}</td>
           <td>${t.type === 'sale' ? 'Penjualan' : 'Operasional'}</td>
           <td>${t.label}</td>
+          <td>${badge}</td>
           <td>${t.type === 'sale' ? rp(t.omzet) : '-'}</td>
           <td>${rp(t.cost)}</td>
           <td><button type="button" class="danger" style="width:auto;margin:0;padding:4px 8px" onclick="delTx(${t.id})">Hapus</button></td>
-        </tr>
-      `).join('') : `<tr><td colspan="6" style="color:var(--muted)">Belum ada transaksi pada tanggal ini.</td></tr>`;
+        </tr>`;
+      }).join('') : `<tr><td colspan="7" style="color:var(--muted)">Belum ada transaksi pada tanggal ini.</td></tr>`;
     }
     render();
   </script>
