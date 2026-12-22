@@ -122,14 +122,17 @@
   
     /* login-custom-bg-start */
     .auth-wrap.login-polaroid-v3{
-      align-items:flex-start;
-      padding-top:28px;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
     }
     .auth-wrap.login-polaroid-v3::before{
       content:"";
       position:fixed;
       inset:0;
-      background:url("login-bg.jpeg") center 22% / cover no-repeat;
+      background:
+        url("login-bg.jpeg") center bottom / contain no-repeat,
+        linear-gradient(180deg, #faf4f6 0%, #f3e4ea 100%);
       filter:none;
       transform:none;
       z-index:0;
@@ -139,10 +142,8 @@
       content:"";
       position:fixed;
       inset:0;
-      background:
-        radial-gradient(rgba(184,74,114,0.12) 1.15px, transparent 1.15px),
-        linear-gradient(180deg, rgba(250,244,246,0.14) 0%, rgba(46,20,32,0.22) 100%);
-      background-size:18px 18px, 100% 100%;
+      background:radial-gradient(rgba(184,74,114,0.12) 1.15px, transparent 1.15px);
+      background-size:18px 18px;
       z-index:1;
       pointer-events:none;
     }
@@ -153,15 +154,12 @@
     .auth-wrap.login-polaroid-v3 .auth-card{
       background:rgba(255,253,254,0.92);
       backdrop-filter:blur(6px);
+      max-width:390px;
     }
     @media (min-width:960px){
       .auth-wrap.login-polaroid-v3{
         justify-content:flex-end;
-        align-items:center;
-        padding:24px 48px;
-      }
-      .auth-wrap.login-polaroid-v3 .auth-card{
-        max-width:370px;
+        padding:24px 44px;
       }
     }
     /* login-custom-bg-end */
