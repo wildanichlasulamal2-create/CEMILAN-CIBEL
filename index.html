@@ -28,8 +28,12 @@
       padding: 20px;
     }
     .wrap { max-width: 1180px; margin: 0 auto; }
+    .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
     h1 { margin: 0 0 4px; font-size: 1.48rem; font-weight: 700; color: #3a1d2a; letter-spacing: -0.02em; }
     h1::before { content: "🌸 "; font-size: 1.25rem; }
+    .sync-badge { font-size: 0.78rem; padding: 5px 11px; border-radius: 999px; background: #f6eef1; border: 1px solid var(--border); color: var(--muted); font-weight: 600; }
+    .sync-badge.ok { background: #e8f5ef; border-color: #b7e1cd; color: #1f6f54; }
+    .sync-badge.err { background: #fdf2f4; border-color: #f2c4cf; color: var(--danger); }
     .sub { color: var(--muted); margin: 0 0 16px; font-size: 0.88rem; }
     .card {
       background: var(--card);
@@ -89,6 +93,7 @@
       transition: background 0.15s ease;
     }
     button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     button.secondary { background: var(--card2); color: #4a2334; border: 1px solid var(--border); }
     button.secondary:hover { background: #efe2e7; }
     button.danger { background: #fdf2f4; color: var(--danger); border: 1px solid #f2c4cf; }
@@ -125,8 +130,13 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>Laporan Keuangan Cireng & Cilok</h1>
-    <p class="sub">Rekap PO per nama (hingga 30+ orang) • Cireng modal Rp3.200/pc (isi 3 @Rp12.000, isi 5 @Rp20.000) • Cilok modal Rp10.000 (@Rp13.000)</p>
+    <div class="header-row">
+      <div>
+        <h1>Laporan Keuangan Cireng & Cilok</h1>
+        <p class="sub">Rekap PO per nama (hingga 30+ orang) • Cireng modal Rp3.200/pc (isi 3 @Rp12.000, isi 5 @Rp20.000) • Cilok modal Rp10.000 (@Rp13.000)</p>
+      </div>
+      <div class="sync-badge" id="syncStatus">Menghubungkan ke Cloud...</div>
+    </div>
 
     <div class="card">
       <div class="cal-bar">
@@ -188,7 +198,7 @@
 
       <div class="row-actions" style="justify-content:space-between;margin-top:12px">
         <div class="pill">Estimasi Total PO: <strong id="poEstimate">Rp0</strong></div>
-        <button type="submit" class="mini-btn" style="padding:10px 18px;font-size:0.9rem">Simpan Semua Pesanan ke Tanggal Ini</button>
+        <button type="submit" id="savePoBtn" class="mini-btn" style="padding:10px 18px;font-size:0.9rem">Simpan Semua Pesanan ke Tanggal Ini</button>
       </div>
     </form>
 
@@ -197,12 +207,12 @@
         <h3 style="margin:0;color:#3a1d2a">Catat Biaya Operasional</h3>
         <label>Keterangan <input type="text" id="expNote" placeholder="Contoh: Gas, plastik, bensin" required /></label>
         <label>Nominal (Rp) <input type="number" id="expAmount" min="1" required /></label>
-        <button type="submit" class="secondary">Simpan Pengeluaran Tanggal Ini</button>
+        <button type="submit" id="saveExpBtn" class="secondary">Simpan Pengeluaran Tanggal Ini</button>
       </form>
 
       <div class="card">
-        <h3 style="margin:0 0 6px;color:#3a1d2a">Ringkasan Cepat</h3>
-        <p class="sub" style="margin:0">Setiap kali kamu klik <strong>Simpan Semua Pesanan</strong>, semua baris terisi langsung masuk ke riwayat transaksi tanggal aktif dan ikut menghitung omzet, HPP, laba bersih, serta rekap Pedas/Original.</p>
+        <h3 style="margin:0 0 6px;color:#3a1d2a">Sinkronisasi Cloud Aktif</h3>
+        <p class="sub" style="margin:0">Setiap pesanan dan pengeluaran langsung tersimpan di <strong>Firebase Firestore</strong>. Saat dibuka di HP istri atau perangkat lain, riwayat terbaru langsung muncul otomatis.</p>
       </div>
     </div>
 
@@ -223,8 +233,26 @@
     </div>
   </div>
 
-  <script>
-    const KEY = 'cibel_tx_v5';
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, getDocs, writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBxpCVhPm4TjRIk9rTvTJDb7WH96FJaWNk",
+      authDomain: "cemilan-cibel.firebaseapp.com",
+      projectId: "cemilan-cibel",
+      storageBucket: "cemilan-cibel.firebasestorage.app",
+      messagingSenderId: "240522710708",
+      appId: "1:240522710708:web:b502fc3a6d8bc88ffa11e1",
+      measurementId: "G-T04XDCQRK5"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const COL = collection(db, 'cibel_transactions');
+
     const INITIAL_ROWS = 30;
     const CIRENG_FLAVORS = ['Ati', 'Usus', 'Ayam', 'Jando', 'Keju Lumer'];
     const CILOK_FLAVORS = ['Gajih', 'Ayam', 'Mix (Jando+Ayam)', 'Keju'];
@@ -238,7 +266,39 @@
     const todayStr = () => new Date().toISOString().slice(0, 10);
 
     const poRowsBody = document.getElementById('poRowsBody');
+    const syncStatus = document.getElementById('syncStatus');
+    const activeDate = document.getElementById('activeDate');
+    const openCalBtn = document.getElementById('openCalBtn');
+    const todayBtn = document.getElementById('todayBtn');
+    const calStrip = document.getElementById('calStrip');
+    const dOmzet = document.getElementById('dOmzet');
+    const dHpp = document.getElementById('dHpp');
+    const dOpex = document.getElementById('dOpex');
+    const dLaba = document.getElementById('dLaba');
+    const edgeSummary = document.getElementById('edgeSummary');
+    const flavorRank = document.getElementById('flavorRank');
+    const tblDateLabel = document.getElementById('tblDateLabel');
+    const txBody = document.getElementById('txBody');
+    const poForm = document.getElementById('poForm');
+    const poEstimate = document.getElementById('poEstimate');
+    const addRowBtn = document.getElementById('addRowBtn');
+    const clearRowsBtn = document.getElementById('clearRowsBtn');
+    const savePoBtn = document.getElementById('savePoBtn');
+    const expenseForm = document.getElementById('expenseForm');
+    const expNote = document.getElementById('expNote');
+    const expAmount = document.getElementById('expAmount');
+    const saveExpBtn = document.getElementById('saveExpBtn');
+    const toggleAllBtn = document.getElementById('toggleAllBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let allTx = [];
     let rowCounter = 0;
+    let showAll = false;
+
+    function setSyncBadge(state, text) {
+      syncStatus.className = 'sync-badge' + (state ? ' ' + state : '');
+      syncStatus.textContent = text;
+    }
 
     function flavorOptionsHtml(cat, selected = '') {
       const list = SPECS[cat]?.flavors || CIRENG_FLAVORS;
@@ -268,13 +328,14 @@
           </select>
         </td>
         <td class="po-sub">Rp0</td>
-        <td><button type="button" class="danger mini-btn" onclick="removeRow(this)">Hapus</button></td>
+        <td><button type="button" class="danger mini-btn btn-rm-row">Hapus</button></td>
       `;
 
       const catSel = tr.querySelector('.po-cat');
       const flavSel = tr.querySelector('.po-flavor');
       const qtyInp = tr.querySelector('.po-qty');
       const subTd = tr.querySelector('.po-sub');
+      const rmBtn = tr.querySelector('.btn-rm-row');
 
       const updateSub = () => {
         const spec = SPECS[catSel.value];
@@ -288,14 +349,13 @@
         updateSub();
       };
       qtyInp.oninput = updateSub;
+      rmBtn.onclick = () => {
+        tr.remove();
+        renumberRows();
+        updatePoEstimate();
+      };
       poRowsBody.appendChild(tr);
     }
-
-    window.removeRow = btn => {
-      btn.closest('tr').remove();
-      renumberRows();
-      updatePoEstimate();
-    };
 
     function renumberRows() {
       Array.from(poRowsBody.children).forEach((tr, idx) => {
@@ -324,7 +384,6 @@
     clearRowsBtn.onclick = () => resetPoForm(INITIAL_ROWS);
     resetPoForm(INITIAL_ROWS);
 
-    let showAll = false;
     activeDate.value = todayStr();
 
     const openPicker = () => {
@@ -338,9 +397,6 @@
     activeDate.addEventListener('click', openPicker);
     openCalBtn.addEventListener('click', openPicker);
 
-    const load = () => JSON.parse(localStorage.getItem(KEY) || '[]');
-    const save = d => { localStorage.setItem(KEY, JSON.stringify(d)); render(); };
-
     activeDate.onchange = render;
     todayBtn.onclick = () => { activeDate.value = todayStr(); render(); };
     toggleAllBtn.onclick = () => {
@@ -349,11 +405,21 @@
       render();
     };
 
-    poForm.onsubmit = e => {
+    // Real-time listener Firestore
+    const q = query(COL, orderBy('createdAt', 'desc'));
+    onSnapshot(q, (snap) => {
+      allTx = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+      setSyncBadge('ok', '🟢 Tersinkron Cloud');
+      render();
+    }, (err) => {
+      console.error(err);
+      setSyncBadge('err', '🔴 Gagal konek Firestore');
+    });
+
+    poForm.onsubmit = async (e) => {
       e.preventDefault();
       const date = activeDate.value || todayStr();
-      const data = load();
-      let added = 0;
+      const entries = [];
 
       Array.from(poRowsBody.children).forEach(tr => {
         const name = tr.querySelector('.po-name').value.trim();
@@ -362,11 +428,9 @@
         const qty = Number(tr.querySelector('.po-qty').value || 0);
         const edge = tr.querySelector('.po-edge').value;
 
-        if (qty > 0 || name) {
-          if (qty <= 0) return;
+        if (qty > 0) {
           const spec = SPECS[cat];
-          data.unshift({
-            id: Date.now() + Math.random(),
+          entries.push({
             type: 'sale',
             customer: name || 'Tanpa Nama',
             category: cat,
@@ -376,37 +440,77 @@
             date,
             label: `${spec.name} (${flavor}) x${qty}`,
             omzet: qty * spec.price,
-            cost: qty * spec.cost
+            cost: qty * spec.cost,
+            createdAt: Date.now() + Math.random()
           });
-          added++;
         }
       });
 
-      if (!added) return alert('Isi minimal 1 baris pesanan dengan Qty lebih dari 0.');
-      save(data);
-      resetPoForm(INITIAL_ROWS);
+      if (!entries.length) return alert('Isi minimal 1 baris pesanan dengan Qty lebih dari 0.');
+
+      savePoBtn.disabled = true;
+      savePoBtn.textContent = 'Menyimpan...';
+      try {
+        const batch = writeBatch(db);
+        entries.forEach(item => {
+          const ref = doc(COL);
+          batch.set(ref, item);
+        });
+        await batch.commit();
+        resetPoForm(INITIAL_ROWS);
+      } catch (err) {
+        alert('Gagal menyimpan ke Firebase: ' + err.message);
+      } finally {
+        savePoBtn.disabled = false;
+        savePoBtn.textContent = 'Simpan Semua Pesanan ke Tanggal Ini';
+      }
     };
 
-    expenseForm.onsubmit = e => {
+    expenseForm.onsubmit = async (e) => {
       e.preventDefault();
       const date = activeDate.value || todayStr();
-      const data = load();
-      data.unshift({
-        id: Date.now() + Math.random(),
-        type: 'expense',
-        customer: 'Operasional',
-        date,
-        label: expNote.value,
-        edge: '-',
-        omzet: 0,
-        cost: Number(expAmount.value)
-      });
-      expNote.value = ''; expAmount.value = '';
-      save(data);
+      saveExpBtn.disabled = true;
+      try {
+        await addDoc(COL, {
+          type: 'expense',
+          customer: 'Operasional',
+          date,
+          label: expNote.value,
+          edge: '-',
+          omzet: 0,
+          cost: Number(expAmount.value),
+          createdAt: Date.now()
+        });
+        expNote.value = '';
+        expAmount.value = '';
+      } catch (err) {
+        alert('Gagal menyimpan pengeluaran: ' + err.message);
+      } finally {
+        saveExpBtn.disabled = false;
+      }
     };
 
-    resetBtn.onclick = () => { if (confirm('Hapus semua riwayat transaksi?')) save([]); };
-    window.delTx = id => save(load().filter(x => x.id !== id));
+    resetBtn.onclick = async () => {
+      if (!confirm('Hapus SEMUA riwayat transaksi dari Cloud (berlaku di semua HP)?')) return;
+      try {
+        const snap = await getDocs(COL);
+        const batch = writeBatch(db);
+        snap.docs.forEach(d => batch.delete(d.ref));
+        await batch.commit();
+      } catch (err) {
+        alert('Gagal reset data: ' + err.message);
+      }
+    };
+
+    window.delTx = async (docId) => {
+      try {
+        await deleteDoc(doc(db, 'cibel_transactions', docId));
+      } catch (err) {
+        alert('Gagal menghapus transaksi: ' + err.message);
+      }
+    };
+
+    window.pickDate = (d) => { activeDate.value = d; render(); };
 
     function renderCalendarStrip(data, selectedDate) {
       const dates = new Set([todayStr(), selectedDate]);
@@ -422,10 +526,8 @@
       }).join('');
     }
 
-    window.pickDate = d => { activeDate.value = d; render(); };
-
     function render() {
-      const data = load();
+      const data = allTx;
       const selectedDate = activeDate.value || todayStr();
       renderCalendarStrip(data, selectedDate);
 
@@ -472,10 +574,11 @@
           <td>${badge}</td>
           <td>${t.type === 'sale' ? rp(t.omzet) : '-'}</td>
           <td>${rp(t.cost)}</td>
-          <td><button type="button" class="danger mini-btn" onclick="delTx(${t.id})">Hapus</button></td>
+          <td><button type="button" class="danger mini-btn" onclick="delTx('${t.docId}')">Hapus</button></td>
         </tr>`;
       }).join('') : `<tr><td colspan="7" style="color:var(--muted)">Belum ada transaksi pada tanggal ini.</td></tr>`;
     }
+
     render();
   </script>
 </body>
