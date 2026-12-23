@@ -990,90 +990,168 @@
 
 
 
+
 <!-- cibel-group-view-v1 -->
 <script>
 (function(){
-  let timer = null;
-  let busy = false;
+  const VARIANTS = ["Ati","Ayam","Jando","Usus","Keju Lumer","Gajih","Mix Jando+Ayam","Mix"];
+  let timer = null, busy = false;
 
-  function parseRp(txt){
-    const n = parseInt((txt || "").replace(/[^0-9]/g, ""), 10);
-    return isNaN(n) ? 0 : n;
-  }
-  function fmtRp(n){
-    return "Rp" + Number(n || 0).toLocaleString("id-ID");
-  }
+  function fire(el, ev){ if (el) el.dispatchEvent(new Event(ev, { bubbles: true })); }
+  function parseRp(t){ const n = parseInt((t || "").replace(/[^0-9]/g, ""), 10); return isNaN(n) ? 0 : n; }
+  function fmtRp(n){ return "Rp" + Number(n || 0).toLocaleString("id-ID"); }
 
-  function applyGroupView(){
+  function run(){
     if (busy) return;
     busy = true;
     try {
       const tbody = document.querySelector("table tbody");
       if (!tbody) return;
       const rows = Array.from(tbody.querySelectorAll("tr"));
+      const byName = new Map();
       const groups = new Map();
 
       rows.forEach((tr, idx) => {
         const nameInp = tr.querySelector('input[type="text"]');
         const qtyInp = tr.querySelector('input[type="number"]');
-        if (!nameInp) return;
-        const name = (nameInp.value || "").trim().toLowerCase();
-        const qty = parseInt(qtyInp?.value || "0", 10) || 0;
-        if (!name) {
-          tr.style.display = "";
-          return;
+        const selects = Array.from(tr.querySelectorAll("select"));
+        const actionCell = tr.lastElementChild;
+
+        if (nameInp && actionCell && !actionCell.querySelector(".cibel-inline-ctrl")) {
+          const box = document.createElement("div");
+          box.className = "cibel-inline-ctrl";
+          box.style.cssText = "display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:middle";
+
+          const sel = document.createElement("select");
+          sel.style.cssText = "padding:3px 6px;border-radius:6px;border:1px solid #dfc8d2;font-size:0.74rem;background:#fff;max-width:96px";
+          sel.innerHTML = VARIANTS.map(v => '<option value="' + v + '">' + v + '</option>').join("");
+
+          const qty = document.createElement("input");
+          qty.type = "number"; qty.min = "1"; qty.value = "1";
+          qty.style.cssText = "width:42px;padding:3px 4px;border-radius:6px;border:1px solid #dfc8d2;font-size:0.74rem;text-align:center";
+
+          const btn = document.createElement("button");
+          btn.type = "button"; btn.textContent = "+ Rasa";
+          btn.style.cssText = "padding:3px 7px;border-radius:6px;border:0;background:#1ea672;color:#fff;font-weight:700;font-size:0.74rem;cursor:pointer";
+
+          btn.addEventListener("click", () => {
+            try {
+              const cust = (nameInp.value || "").trim();
+              if (!cust) { nameInp.focus(); return; }
+              const addRowBtn = Array.from(document.querySelectorAll("button")).find(b => /tambah baris/i.test(b.textContent || ""));
+              const allRows = Array.from(tbody.querySelectorAll("tr"));
+              const targetRasa = sel.value;
+              const targetQty = String(Math.max(1, parseInt(qty.value || "1", 10)));
+
+              const fill = (target) => {
+                const n = target.querySelector('input[type="text"]');
+                const q = target.querySelector('input[type="number"]');
+                const sels = Array.from(target.querySelectorAll("select"));
+                const srcSels = Array.from(tr.querySelectorAll("select"));
+                if (n) { n.value = cust; fire(n, "input"); fire(n, "change"); }
+                if (srcSels[0] && sels[0]) { sels[0].value = srcSels[0].value; fire(sels[0], "change"); }
+                if (sels[1]) {
+                  const m = Array.from(sels[1].options).find(o => o.textContent.trim().toLowerCase() === targetRasa.toLowerCase());
+                  if (m) { sels[1].value = m.value; fire(sels[1], "change"); }
+                }
+                if (srcSels.length > 2 && sels.length > 2) {
+                  sels[sels.length - 1].value = srcSels[srcSels.length - 1].value;
+                  fire(sels[sels.length - 1], "change");
+                }
+                if (q) { q.value = targetQty; fire(q, "input"); fire(q, "change"); }
+                schedule();
+              };
+
+              const empty = allRows.slice(idx + 1).find(r => {
+                const n = r.querySelector('input[type="text"]');
+                const q = r.querySelector('input[type="number"]');
+                return n && !n.value.trim() && (!q || !(parseInt(q.value || "0", 10) > 0));
+              });
+              if (empty) return fill(empty);
+              if (addRowBtn) {
+                addRowBtn.click();
+                setTimeout(() => {
+                  const after = Array.from(tbody.querySelectorAll("tr")).slice(idx + 1).find(r => {
+                    const n = r.querySelector('input[type="text"]');
+                    return n && !n.value.trim();
+                  });
+                  if (after) fill(after);
+                }, 70);
+              }
+            } catch (e) { console.error("[cibel-inline]", e); }
+          });
+
+          box.appendChild(sel); box.appendChild(qty); box.appendChild(btn);
+          actionCell.appendChild(box);
         }
-        if (!groups.has(name)) groups.set(name, []);
-        groups.get(name).push({ tr, idx, qty });
+
+        if (!nameInp) return;
+        const rawName = (nameInp.value || "").trim();
+        const key = rawName.toLowerCase();
+        const qVal = parseInt(qtyInp?.value || "0", 10) || 0;
+        const rasa = selects.length >= 2 ? (selects[1].options[selects[1].selectedIndex]?.textContent || "").trim() : "";
+
+        if (!key) { tr.style.display = ""; return; }
+        if (qVal > 0) {
+          if (!byName.has(key)) byName.set(key, []);
+          byName.get(key).push((rasa || "Item") + " ×" + qVal);
+        }
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(tr);
+      });
+
+      const seenChip = new Set();
+      rows.forEach((tr) => {
+        const nameInp = tr.querySelector('input[type="text"]');
+        if (!nameInp) return;
+        const key = (nameInp.value || "").trim().toLowerCase();
+        let badge = tr.querySelector(".cibel-name-chips");
+        const chips = (key && !seenChip.has(key) && byName.has(key)) ? (seenChip.add(key), byName.get(key)) : [];
+        const html = chips.map(t => '<span style="padding:2px 6px;border-radius:999px;background:#f7e6ee;color:#7d294a;font-size:0.7rem;font-weight:600">' + t + '</span>').join("");
+        if (!badge && html) {
+          badge = document.createElement("div");
+          badge.className = "cibel-name-chips";
+          badge.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;margin-top:4px";
+          nameInp.insertAdjacentElement("afterend", badge);
+        }
+        if (badge && badge.innerHTML !== html) badge.innerHTML = html;
       });
 
       groups.forEach((list) => {
-        if (list.length <= 1) {
-          list[0].tr.style.display = "";
-          return;
-        }
-        let totalSub = 0;
-        list.forEach(({ tr }, i) => {
-          const cells = Array.from(tr.children);
-          const subCell = cells.find(td => /rp/i.test(td.textContent || ""));
-          if (subCell) totalSub += parseRp(subCell.textContent);
+        if (list.length <= 1) { list[0].style.display = ""; return; }
+        let total = 0;
+        list.forEach((tr, i) => {
+          const subCell = Array.from(tr.children).find(td => /rp/i.test(td.textContent || ""));
+          if (subCell) total += parseRp(subCell.textContent);
           if (i === 0) {
             tr.style.display = "";
-            tr.dataset.cibelGrouped = "1";
-            if (subCell) {
-              subCell.textContent = fmtRp(totalSub);
-              subCell.title = "Subtotal gabungan " + list.length + " item";
-            }
+            if (subCell) subCell.textContent = fmtRp(total);
           } else {
             tr.style.display = "none";
-            tr.dataset.cibelGroupedChild = "1";
           }
         });
       });
+    } catch (e) {
+      console.error("[cibel-group-view]", e);
     } finally {
       busy = false;
     }
   }
 
-  function schedule(){
-    clearTimeout(timer);
-    timer = setTimeout(applyGroupView, 150);
-  }
-
-  window.addEventListener("DOMContentLoaded", () => {
-    applyGroupView();
-    const tbody = document.querySelector("table tbody") || document.body;
-    if (tbody) {
-      new MutationObserver(schedule).observe(tbody, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["value"]
-      });
-    }
+  function schedule(){ clearTimeout(timer); timer = setTimeout(run, 180); }
+  function boot(){
+    run();
+    const target = document.querySelector("table tbody") || document.body;
+    if (target) new MutationObserver(schedule).observe(target, { childList: true, subtree: true });
     document.addEventListener("input", schedule, true);
     document.addEventListener("change", schedule, true);
-  });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+  setTimeout(run, 600);
 })();
 </script>
 
