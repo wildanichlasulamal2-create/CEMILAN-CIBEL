@@ -1134,11 +1134,11 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
 
 
 <!-- cibel-rekap-range-v1 -->
-<section id="cibelRekapSection" style="margin:18px 0 28px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb">
+<section id="cibelRekapSection" style="margin:16px 0 24px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb;clear:both;width:100%;box-sizing:border-box">
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
     <div>
       <h3 style="margin:0;font-size:1rem;color:#2b1b22">Rekap Penjualan per Varian &amp; Periode</h3>
-      <div id="crStatus" style="font-size:0.78rem;color:#7c5d6a">Menunggu sinkronisasi Firestore...</div>
+      <div id="crStatus" style="font-size:0.78rem;color:#7c5d6a">Menyinkronkan...</div>
     </div>
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
       <input type="date" id="crFrom" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
@@ -1167,7 +1167,6 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
   </div>
 </section>
 <script>
-// cibel-rekap-mount-fix
 (function(){
   const DEFAULT_HPP_RATIO = 0.55;
   const fmt = n => "Rp" + Math.round(Number(n || 0)).toLocaleString("id-ID");
@@ -1180,16 +1179,6 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     const p = x => String(x).padStart(2, "0");
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
   };
-  const activeDate = () => {
-    if (window.__CIBEL_ACTIVE_DATE__) return window.__CIBEL_ACTIVE_DATE__;
-    const el = Array.from(document.querySelectorAll('input[type="date"]')).find(i => i.id !== "crFrom" && i.id !== "crTo");
-    return (el && el.value) ? el.value : iso(new Date());
-  };
-  const setRange = (a, b) => {
-    const f = document.getElementById("crFrom"), t = document.getElementById("crTo");
-    if (f) f.value = a;
-    if (t) t.value = b;
-  };
 
   function getPemesanTable(){
     return Array.from(document.querySelectorAll("table")).find(t => {
@@ -1199,19 +1188,26 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     }) || null;
   }
 
-  function mount(){
-    const sec = document.getElementById("cibelRekapSection");
-    if (!sec) return;
-    const tbl = getPemesanTable();
-    const card = tbl?.closest("section, .card, .panel, div");
-    if (card && card.parentElement && card.parentElement !== sec && card.nextElementSibling !== sec){
-      card.insertAdjacentElement("afterend", sec);
-    }
-    sec.style.cssText = "margin:18px 0 28px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb;display:block!important;visibility:visible!important;opacity:1!important;";
+  function getActiveDateFromLabel(){
+    const lbl = document.getElementById("rekapDateLabel")?.textContent || "";
+    const m = lbl.match(/\d{4}-\d{2}-\d{2}/);
+    if (m) return m[0];
+    const inp = Array.from(document.querySelectorAll('input[type="date"]')).find(i => i.id !== "crFrom" && i.id !== "crTo");
+    return (inp && inp.value) ? inp.value : iso(new Date());
   }
 
-  function collectFallbackPemesan(fromStr, toStr){
-    const cur = activeDate();
+  function mountOnce(){
+    const sec = document.getElementById("cibelRekapSection");
+    const tbl = getPemesanTable();
+    if (!sec || !tbl) return;
+    const container = tbl.closest("section, .card, .panel") || tbl.parentElement;
+    if (container && container.parentElement && container.nextElementSibling !== sec){
+      container.insertAdjacentElement("afterend", sec);
+    }
+  }
+
+  function collectFromPemesan(fromStr, toStr){
+    const cur = getActiveDateFromLabel();
     if (fromStr && toStr && (cur < fromStr || cur > toStr)) return [];
     const tbl = getPemesanTable();
     if (!tbl) return [];
@@ -1220,12 +1216,11 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
       const tds = Array.from(tr.children).map(td => (td.textContent || "").trim());
       if (tds.length < 4) return;
       const nama = tds[0];
-      const omsetText = tds[3] || "";
-      if (!nama || /^\d+$/.test(nama) || /^\d{4}-\d{2}-\d{2}$/.test(nama) || /^(nama pemesan|total)$/i.test(nama)) return;
-      if (!/rp/i.test(omsetText)) return;
+      const omsetTxt = tds[3] || "";
+      if (!nama || /^(nama pemesan|total)$/i.test(nama) || !/rp/i.test(omsetTxt)) return;
       const qty = Number((tds[2] || "0").replace(/[^0-9]/g, "")) || 0;
-      const omset = parseRp(omsetText);
-      if (qty > 0 && omset > 0){
+      const omset = parseRp(omsetTxt);
+      if (qty > 0 || omset > 0){
         rows.push({ date: cur, paket: "Rekap per Pemesan", rasa: nama, qty, omset, hpp: omset * DEFAULT_HPP_RATIO });
       }
     });
@@ -1233,7 +1228,7 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
   }
 
   function render(){
-    mount();
+    mountOnce();
     const tbody = document.getElementById("crBody");
     const status = document.getElementById("crStatus");
     if (!tbody) return;
@@ -1241,13 +1236,12 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     const toStr = document.getElementById("crTo")?.value || "";
 
     const globalOrders = Array.isArray(window.__CIBEL_ORDERS__) ? window.__CIBEL_ORDERS__ : [];
-    let rows = globalOrders.filter(r => (!fromStr || !r.date || r.date >= fromStr) && (!toStr || !r.date || r.date <= toStr));
-    let source = "Firestore bridge";
-    if (!rows.length && !globalOrders.length){
-      rows = collectFallbackPemesan(fromStr, toStr);
-      source = "tabel Pemesan (menunggu bridge)";
-    }
-    if (status) status.textContent = "Sumber: " + source + " • " + (fromStr || "-") + " s/d " + (toStr || "-");
+    let rows = globalOrders.length
+      ? globalOrders.filter(r => (!fromStr || !r.date || r.date >= fromStr) && (!toStr || !r.date || r.date <= toStr))
+      : collectFromPemesan(fromStr, toStr);
+
+    const srcName = globalOrders.length ? "data order" : "Rekap per Pemesan";
+    if (status) status.textContent = "Sumber: " + srcName + " • " + (fromStr || "-") + " s/d " + (toStr || "-");
 
     if (!rows.length){
       tbody.innerHTML = '<tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Belum ada transaksi pada rentang tanggal ini.</td></tr>';
@@ -1282,37 +1276,39 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     tbody.innerHTML = out.join("");
   }
 
-  function bind(){
-    const d = new Date(activeDate() + "T00:00:00");
-    if (!Number.isNaN(d.getTime())) {
+  function setRange(a, b){
+    const f = document.getElementById("crFrom"), t = document.getElementById("crTo");
+    if (f) f.value = a;
+    if (t) t.value = b;
+  }
+
+  function init(){
+    const cur = getActiveDateFromLabel();
+    const d = new Date(cur + "T00:00:00");
+    if (!Number.isNaN(d.getTime())){
       setRange(iso(new Date(d.getFullYear(), d.getMonth(), 1)), iso(new Date(d.getFullYear(), d.getMonth(), 30)));
     }
     document.getElementById("crRunBtn")?.addEventListener("click", render);
     document.getElementById("crFrom")?.addEventListener("change", render);
     document.getElementById("crTo")?.addEventListener("change", render);
-    document.getElementById("crTodayBtn")?.addEventListener("click", () => { const x = activeDate(); setRange(x, x); render(); });
+    document.getElementById("crTodayBtn")?.addEventListener("click", () => { const x = getActiveDateFromLabel(); setRange(x, x); render(); });
     document.getElementById("crMonthBtn")?.addEventListener("click", () => {
-      const x = new Date(activeDate() + "T00:00:00");
-      if (!Number.isNaN(x.getTime())) {
-        setRange(iso(new Date(x.getFullYear(), x.getMonth(), 1)), iso(new Date(x.getFullYear(), x.getMonth(), 30)));
-      }
+      const x = new Date(getActiveDateFromLabel() + "T00:00:00");
+      if (!Number.isNaN(x.getTime())) setRange(iso(new Date(x.getFullYear(), x.getMonth(), 1)), iso(new Date(x.getFullYear(), x.getMonth(), 30)));
       render();
     });
     window.addEventListener("cibel:orders-updated", render);
+    const pemesanTbl = getPemesanTable();
+    if (pemesanTbl?.tBodies?.[0]){
+      new MutationObserver(() => render()).observe(pemesanTbl.tBodies[0], { childList: true, subtree: true, characterData: true });
+    }
     render();
-    setTimeout(render, 800);
-    setTimeout(render, 2000);
+    setTimeout(render, 1000);
+    setTimeout(render, 2500);
   }
 
-  new MutationObserver(() => {
-    const sec = document.getElementById("cibelRekapSection");
-    const tbl = getPemesanTable();
-    const card = tbl?.closest("section, .card, .panel, div");
-    if (sec && card && card.parentElement && card.nextElementSibling !== sec) mount();
-  }).observe(document.documentElement, { childList: true, subtree: true });
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bind, 300));
-  else setTimeout(bind, 300);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 300));
+  else setTimeout(init, 300);
 })();
 </script>
 <!-- /cibel-rekap-range-v1 -->
