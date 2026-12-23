@@ -309,6 +309,179 @@
               <tbody id="rekapCustomerBody"></tbody>
             </table>
           </div>
+<!-- cibel-rekap-range-v1 -->
+<section id="cibelRekapSection" style="margin:18px 0 28px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+    <div>
+      <h3 style="margin:0;font-size:1rem;color:#2b1b22">Rekap Penjualan per Varian &amp; Periode</h3>
+      <div style="font-size:0.78rem;color:#7c5d6a">Ringkasan rasa laku, omset, HPP, dan laba bersih (bisa cek per tanggal atau rentang 1–30).</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+      <input type="date" id="crFrom" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
+      <span style="font-size:0.8rem;color:#7c5d6a">s/d</span>
+      <input type="date" id="crTo" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
+      <button type="button" id="crTodayBtn" style="padding:6px 10px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;color:#2b1b22;font-size:0.8rem;cursor:pointer">Per Tanggal</button>
+      <button type="button" id="crMonthBtn" style="padding:6px 10px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;color:#2b1b22;font-size:0.8rem;cursor:pointer">Tgl 1–30</button>
+      <button type="button" id="crRunBtn" style="padding:6px 12px;border-radius:8px;border:0;background:#b84a72;color:#fff;font-weight:700;font-size:0.8rem;cursor:pointer">Tampilkan</button>
+    </div>
+  </div>
+  <div style="overflow-x:auto">
+    <table id="crTable" style="width:100%;border-collapse:collapse;font-size:0.82rem;background:#fff;border-radius:10px;overflow:hidden">
+      <thead>
+        <tr style="background:#f7e8ef;color:#4a2333;text-align:left">
+          <th style="padding:8px 10px">Paket / Rasa</th>
+          <th style="padding:8px 10px;text-align:right">Qty</th>
+          <th style="padding:8px 10px;text-align:right">Omset</th>
+          <th style="padding:8px 10px;text-align:right">HPP</th>
+          <th style="padding:8px 10px;text-align:right">Bersih</th>
+        </tr>
+      </thead>
+      <tbody id="crBody">
+        <tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Pilih tanggal lalu klik Tampilkan.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<script>
+(function(){
+  const DEFAULT_HPP_RATIO = 0.55; // ganti sesuai HPP aktual jika belum ada hpp per item
+  function fmt(n){ return "Rp" + Math.round(Number(n || 0)).toLocaleString("id-ID"); }
+  function parseNum(v){
+    const n = Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
+    return isNaN(n) ? 0 : n;
+  }
+  function isoDate(d){
+    const pad = x => String(x).padStart(2, "0");
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function setDefaultDates(){
+    const fromEl = document.getElementById("crFrom");
+    const toEl = document.getElementById("crTo");
+    const activeInp = document.querySelector('input[type="date"]');
+    const base = (activeInp && activeInp.value) ? new Date(activeInp.value + "T00:00:00") : new Date();
+    const y = base.getFullYear(), m = base.getMonth();
+    const start = new Date(y, m, 1);
+    const end = new Date(y, m, 30);
+    if (fromEl && !fromEl.value) fromEl.value = isoDate(start);
+    if (toEl && !toEl.value) toEl.value = isoDate(end);
+  }
+
+  function collectRowsFromDom(fromStr, toStr){
+    const activeDate = (document.querySelector('input[type="date"]')?.value || isoDate(new Date()));
+    if (fromStr && toStr && (activeDate < fromStr || activeDate > toStr)) return [];
+    const trs = Array.from(document.querySelectorAll("table tbody tr"));
+    const items = [];
+    trs.forEach(tr => {
+      if (tr.closest("#crTable")) return;
+      const name = (tr.querySelector('input[type="text"]')?.value || "").trim();
+      const qty = parseNum(tr.querySelector('input[type="number"]')?.value || 0);
+      if (!name || qty <= 0) return;
+      const sels = Array.from(tr.querySelectorAll("select"));
+      const paket = (sels[0]?.options[sels[0].selectedIndex]?.textContent || "Lainnya").trim();
+      const rasa = (sels[1]?.options[sels[1].selectedIndex]?.textContent || "Item").trim();
+      const subText = Array.from(tr.children).find(td => /rp/i.test(td.textContent || ""))?.textContent || "0";
+      const omset = parseNum(subText);
+      const hpp = omset * DEFAULT_HPP_RATIO;
+      items.push({ paket, rasa, qty, omset, hpp });
+    });
+    return items;
+  }
+
+  function renderRekap(){
+    const tbody = document.getElementById("crBody");
+    if (!tbody) return;
+    const fromStr = document.getElementById("crFrom")?.value || "";
+    const toStr = document.getElementById("crTo")?.value || "";
+
+    const raw = (window.__CIBEL_ORDERS__ && Array.isArray(window.__CIBEL_ORDERS__))
+      ? window.__CIBEL_ORDERS__.filter(r => (!fromStr || r.date >= fromStr) && (!toStr || r.date <= toStr))
+      : collectRowsFromDom(fromStr, toStr);
+
+    if (!raw.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Belum ada transaksi Qty &gt; 0 pada rentang tanggal ini.</td></tr>';
+      return;
+    }
+
+    const groups = new Map();
+    let gQty = 0, gOmset = 0, gHpp = 0;
+
+    raw.forEach(r => {
+      const pKey = r.paket || "Lainnya";
+      const vKey = r.rasa || "Item";
+      if (!groups.has(pKey)) groups.set(pKey, { qty: 0, omset: 0, hpp: 0, variants: new Map() });
+      const g = groups.get(pKey);
+      g.qty += r.qty; g.omset += r.omset; g.hpp += r.hpp;
+      gQty += r.qty; gOmset += r.omset; gHpp += r.hpp;
+
+      if (!g.variants.has(vKey)) g.variants.set(vKey, { qty: 0, omset: 0, hpp: 0 });
+      const v = g.variants.get(vKey);
+      v.qty += r.qty; v.omset += r.omset; v.hpp += r.hpp;
+    });
+
+    const html = [];
+    groups.forEach((g, paket) => {
+      html.push('<tr style="background:#fdf3f7;font-weight:700;color:#5c283d"><td colspan="5" style="padding:7px 10px">-- ' + paket + ' --</td></tr>');
+      g.variants.forEach((v, rasa) => {
+        const bersih = v.omset - v.hpp;
+        html.push(
+          '<tr style="border-bottom:1px solid #f2e4ea">' +
+          '<td style="padding:6px 10px 6px 22px">' + rasa + '</td>' +
+          '<td style="padding:6px 10px;text-align:right">' + v.qty + '</td>' +
+          '<td style="padding:6px 10px;text-align:right">' + fmt(v.omset) + '</td>' +
+          '<td style="padding:6px 10px;text-align:right">' + fmt(v.hpp) + '</td>' +
+          '<td style="padding:6px 10px;text-align:right">' + fmt(bersih) + '</td>' +
+          '</tr>'
+        );
+      });
+      html.push(
+        '<tr style="background:#faf5f7;font-weight:600;border-bottom:1px solid #e6cfd9">' +
+        '<td style="padding:6px 10px">Total ' + paket + '</td>' +
+        '<td style="padding:6px 10px;text-align:right">' + g.qty + '</td>' +
+        '<td style="padding:6px 10px;text-align:right">' + fmt(g.omset) + '</td>' +
+        '<td style="padding:6px 10px;text-align:right">' + fmt(g.hpp) + '</td>' +
+        '<td style="padding:6px 10px;text-align:right">' + fmt(g.omset - g.hpp) + '</td>' +
+        '</tr>'
+      );
+    });
+
+    html.push(
+      '<tr style="background:#b84a72;color:#fff;font-weight:700">' +
+      '<td style="padding:9px 10px">TOTAL</td>' +
+      '<td style="padding:9px 10px;text-align:right">' + gQty + '</td>' +
+      '<td style="padding:9px 10px;text-align:right">' + fmt(gOmset) + '</td>' +
+      '<td style="padding:9px 10px;text-align:right">' + fmt(gHpp) + '</td>' +
+      '<td style="padding:9px 10px;text-align:right">' + fmt(gOmset - gHpp) + '</td>' +
+      '</tr>'
+    );
+    tbody.innerHTML = html.join("");
+  }
+
+  function bind(){
+    setDefaultDates();
+    document.getElementById("crRunBtn")?.addEventListener("click", renderRekap);
+    document.getElementById("crTodayBtn")?.addEventListener("click", () => {
+      const d = document.querySelector('input[type="date"]')?.value || isoDate(new Date());
+      const f = document.getElementById("crFrom"), t = document.getElementById("crTo");
+      if (f) f.value = d; if (t) t.value = d;
+      renderRekap();
+    });
+    document.getElementById("crMonthBtn")?.addEventListener("click", () => {
+      const d = new Date((document.querySelector('input[type="date"]')?.value || isoDate(new Date())) + "T00:00:00");
+      const f = document.getElementById("crFrom"), t = document.getElementById("crTo");
+      if (f) f.value = isoDate(new Date(d.getFullYear(), d.getMonth(), 1));
+      if (t) t.value = isoDate(new Date(d.getFullYear(), d.getMonth(), 30));
+      renderRekap();
+    });
+    renderRekap();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(bind, 350));
+  } else {
+    setTimeout(bind, 350);
+  }
+})();
+</script>
         </div>
       </section>
 
@@ -1097,179 +1270,7 @@
 </script>
 
 
-<!-- cibel-rekap-range-v1 -->
-<section id="cibelRekapSection" style="margin:18px 0 28px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb">
-  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
-    <div>
-      <h3 style="margin:0;font-size:1rem;color:#2b1b22">Rekap Penjualan per Varian &amp; Periode</h3>
-      <div style="font-size:0.78rem;color:#7c5d6a">Ringkasan rasa laku, omset, HPP, dan laba bersih (bisa cek per tanggal atau rentang 1–30).</div>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
-      <input type="date" id="crFrom" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
-      <span style="font-size:0.8rem;color:#7c5d6a">s/d</span>
-      <input type="date" id="crTo" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
-      <button type="button" id="crTodayBtn" style="padding:6px 10px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;color:#2b1b22;font-size:0.8rem;cursor:pointer">Per Tanggal</button>
-      <button type="button" id="crMonthBtn" style="padding:6px 10px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;color:#2b1b22;font-size:0.8rem;cursor:pointer">Tgl 1–30</button>
-      <button type="button" id="crRunBtn" style="padding:6px 12px;border-radius:8px;border:0;background:#b84a72;color:#fff;font-weight:700;font-size:0.8rem;cursor:pointer">Tampilkan</button>
-    </div>
-  </div>
-  <div style="overflow-x:auto">
-    <table id="crTable" style="width:100%;border-collapse:collapse;font-size:0.82rem;background:#fff;border-radius:10px;overflow:hidden">
-      <thead>
-        <tr style="background:#f7e8ef;color:#4a2333;text-align:left">
-          <th style="padding:8px 10px">Paket / Rasa</th>
-          <th style="padding:8px 10px;text-align:right">Qty</th>
-          <th style="padding:8px 10px;text-align:right">Omset</th>
-          <th style="padding:8px 10px;text-align:right">HPP</th>
-          <th style="padding:8px 10px;text-align:right">Bersih</th>
-        </tr>
-      </thead>
-      <tbody id="crBody">
-        <tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Pilih tanggal lalu klik Tampilkan.</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-<script>
-(function(){
-  const DEFAULT_HPP_RATIO = 0.55; // ganti sesuai HPP aktual jika belum ada hpp per item
-  function fmt(n){ return "Rp" + Math.round(Number(n || 0)).toLocaleString("id-ID"); }
-  function parseNum(v){
-    const n = Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
-    return isNaN(n) ? 0 : n;
-  }
-  function isoDate(d){
-    const pad = x => String(x).padStart(2, "0");
-    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-  }
-  function setDefaultDates(){
-    const fromEl = document.getElementById("crFrom");
-    const toEl = document.getElementById("crTo");
-    const activeInp = document.querySelector('input[type="date"]');
-    const base = (activeInp && activeInp.value) ? new Date(activeInp.value + "T00:00:00") : new Date();
-    const y = base.getFullYear(), m = base.getMonth();
-    const start = new Date(y, m, 1);
-    const end = new Date(y, m, 30);
-    if (fromEl && !fromEl.value) fromEl.value = isoDate(start);
-    if (toEl && !toEl.value) toEl.value = isoDate(end);
-  }
 
-  function collectRowsFromDom(fromStr, toStr){
-    const activeDate = (document.querySelector('input[type="date"]')?.value || isoDate(new Date()));
-    if (fromStr && toStr && (activeDate < fromStr || activeDate > toStr)) return [];
-    const trs = Array.from(document.querySelectorAll("table tbody tr"));
-    const items = [];
-    trs.forEach(tr => {
-      if (tr.closest("#crTable")) return;
-      const name = (tr.querySelector('input[type="text"]')?.value || "").trim();
-      const qty = parseNum(tr.querySelector('input[type="number"]')?.value || 0);
-      if (!name || qty <= 0) return;
-      const sels = Array.from(tr.querySelectorAll("select"));
-      const paket = (sels[0]?.options[sels[0].selectedIndex]?.textContent || "Lainnya").trim();
-      const rasa = (sels[1]?.options[sels[1].selectedIndex]?.textContent || "Item").trim();
-      const subText = Array.from(tr.children).find(td => /rp/i.test(td.textContent || ""))?.textContent || "0";
-      const omset = parseNum(subText);
-      const hpp = omset * DEFAULT_HPP_RATIO;
-      items.push({ paket, rasa, qty, omset, hpp });
-    });
-    return items;
-  }
-
-  function renderRekap(){
-    const tbody = document.getElementById("crBody");
-    if (!tbody) return;
-    const fromStr = document.getElementById("crFrom")?.value || "";
-    const toStr = document.getElementById("crTo")?.value || "";
-
-    const raw = (window.__CIBEL_ORDERS__ && Array.isArray(window.__CIBEL_ORDERS__))
-      ? window.__CIBEL_ORDERS__.filter(r => (!fromStr || r.date >= fromStr) && (!toStr || r.date <= toStr))
-      : collectRowsFromDom(fromStr, toStr);
-
-    if (!raw.length) {
-      tbody.innerHTML = '<tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Belum ada transaksi Qty &gt; 0 pada rentang tanggal ini.</td></tr>';
-      return;
-    }
-
-    const groups = new Map();
-    let gQty = 0, gOmset = 0, gHpp = 0;
-
-    raw.forEach(r => {
-      const pKey = r.paket || "Lainnya";
-      const vKey = r.rasa || "Item";
-      if (!groups.has(pKey)) groups.set(pKey, { qty: 0, omset: 0, hpp: 0, variants: new Map() });
-      const g = groups.get(pKey);
-      g.qty += r.qty; g.omset += r.omset; g.hpp += r.hpp;
-      gQty += r.qty; gOmset += r.omset; gHpp += r.hpp;
-
-      if (!g.variants.has(vKey)) g.variants.set(vKey, { qty: 0, omset: 0, hpp: 0 });
-      const v = g.variants.get(vKey);
-      v.qty += r.qty; v.omset += r.omset; v.hpp += r.hpp;
-    });
-
-    const html = [];
-    groups.forEach((g, paket) => {
-      html.push('<tr style="background:#fdf3f7;font-weight:700;color:#5c283d"><td colspan="5" style="padding:7px 10px">-- ' + paket + ' --</td></tr>');
-      g.variants.forEach((v, rasa) => {
-        const bersih = v.omset - v.hpp;
-        html.push(
-          '<tr style="border-bottom:1px solid #f2e4ea">' +
-          '<td style="padding:6px 10px 6px 22px">' + rasa + '</td>' +
-          '<td style="padding:6px 10px;text-align:right">' + v.qty + '</td>' +
-          '<td style="padding:6px 10px;text-align:right">' + fmt(v.omset) + '</td>' +
-          '<td style="padding:6px 10px;text-align:right">' + fmt(v.hpp) + '</td>' +
-          '<td style="padding:6px 10px;text-align:right">' + fmt(bersih) + '</td>' +
-          '</tr>'
-        );
-      });
-      html.push(
-        '<tr style="background:#faf5f7;font-weight:600;border-bottom:1px solid #e6cfd9">' +
-        '<td style="padding:6px 10px">Total ' + paket + '</td>' +
-        '<td style="padding:6px 10px;text-align:right">' + g.qty + '</td>' +
-        '<td style="padding:6px 10px;text-align:right">' + fmt(g.omset) + '</td>' +
-        '<td style="padding:6px 10px;text-align:right">' + fmt(g.hpp) + '</td>' +
-        '<td style="padding:6px 10px;text-align:right">' + fmt(g.omset - g.hpp) + '</td>' +
-        '</tr>'
-      );
-    });
-
-    html.push(
-      '<tr style="background:#b84a72;color:#fff;font-weight:700">' +
-      '<td style="padding:9px 10px">TOTAL</td>' +
-      '<td style="padding:9px 10px;text-align:right">' + gQty + '</td>' +
-      '<td style="padding:9px 10px;text-align:right">' + fmt(gOmset) + '</td>' +
-      '<td style="padding:9px 10px;text-align:right">' + fmt(gHpp) + '</td>' +
-      '<td style="padding:9px 10px;text-align:right">' + fmt(gOmset - gHpp) + '</td>' +
-      '</tr>'
-    );
-    tbody.innerHTML = html.join("");
-  }
-
-  function bind(){
-    setDefaultDates();
-    document.getElementById("crRunBtn")?.addEventListener("click", renderRekap);
-    document.getElementById("crTodayBtn")?.addEventListener("click", () => {
-      const d = document.querySelector('input[type="date"]')?.value || isoDate(new Date());
-      const f = document.getElementById("crFrom"), t = document.getElementById("crTo");
-      if (f) f.value = d; if (t) t.value = d;
-      renderRekap();
-    });
-    document.getElementById("crMonthBtn")?.addEventListener("click", () => {
-      const d = new Date((document.querySelector('input[type="date"]')?.value || isoDate(new Date())) + "T00:00:00");
-      const f = document.getElementById("crFrom"), t = document.getElementById("crTo");
-      if (f) f.value = isoDate(new Date(d.getFullYear(), d.getMonth(), 1));
-      if (t) t.value = isoDate(new Date(d.getFullYear(), d.getMonth(), 30));
-      renderRekap();
-    });
-    renderRekap();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(bind, 350));
-  } else {
-    setTimeout(bind, 350);
-  }
-})();
-</script>
 
 </body>
 </html>
