@@ -1134,11 +1134,11 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
 
 
 <!-- cibel-rekap-range-v1 -->
-<section id="cibelRekapSection" style="margin:16px 0 24px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb;clear:both;width:100%;box-sizing:border-box">
+<section id="cibelRekapSection" style="display:none;margin:16px 0 24px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb;clear:both;width:100%;box-sizing:border-box">
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
     <div>
       <h3 style="margin:0;font-size:1rem;color:#2b1b22">Rekap Penjualan per Varian &amp; Periode</h3>
-      <div id="crStatus" style="font-size:0.78rem;color:#7c5d6a">Menyinkronkan...</div>
+      <div id="crStatus" style="font-size:0.78rem;color:#7c5d6a">Pilih rentang tanggal lalu klik Tampilkan.</div>
     </div>
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
       <input type="date" id="crFrom" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
@@ -1188,6 +1188,34 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     }) || null;
   }
 
+  function isRekapTabActive(){
+    const title = (document.body.innerText || "");
+    const pemesanTbl = getPemesanTable();
+    const visiblePemesan = !!(pemesanTbl && pemesanTbl.offsetParent !== null);
+    const hasRekapHeading = Array.from(document.querySelectorAll("h1,h2,h3,div")).some(el => {
+      const t = (el.textContent || "").trim();
+      return /^Rekap Penjualan$/i.test(t) && el.offsetParent !== null;
+    });
+    return visiblePemesan || (hasRekapHeading && !/GRAFIK TREN OMZET/i.test(title));
+  }
+
+  function mountToRekapView(){
+    const sec = document.getElementById("cibelRekapSection");
+    if (!sec) return false;
+    const active = isRekapTabActive();
+    if (!active){
+      sec.style.display = "none";
+      return false;
+    }
+    const tbl = getPemesanTable();
+    const card = tbl?.closest("section, .card, .panel") || tbl?.parentElement;
+    if (card && card.parentElement && card.nextElementSibling !== sec){
+      card.insertAdjacentElement("afterend", sec);
+    }
+    sec.style.display = "block";
+    return true;
+  }
+
   function getActiveDateFromLabel(){
     const lbl = document.getElementById("rekapDateLabel")?.textContent || "";
     const m = lbl.match(/\d{4}-\d{2}-\d{2}/);
@@ -1196,14 +1224,33 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     return (inp && inp.value) ? inp.value : iso(new Date());
   }
 
-  function mountOnce(){
-    const sec = document.getElementById("cibelRekapSection");
-    const tbl = getPemesanTable();
-    if (!sec || !tbl) return;
-    const container = tbl.closest("section, .card, .panel") || tbl.parentElement;
-    if (container && container.parentElement && container.nextElementSibling !== sec){
-      container.insertAdjacentElement("afterend", sec);
-    }
+  function collectFromStorage(){
+    const rows = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++){
+        const k = localStorage.key(i) || "";
+        if (!/cibel|order|po|sale|rekap/i.test(k)) continue;
+        const raw = localStorage.getItem(k);
+        if (!raw || raw.length > 500000) continue;
+        const parsed = JSON.parse(raw);
+        const arr = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === "object" ? Object.values(parsed) : []);
+        arr.forEach(o => {
+          if (!o || typeof o !== "object") return;
+          const dt = String(o.date || o.tanggal || o.tgl || "").slice(0, 10);
+          const items = Array.isArray(o.items) ? o.items : (Array.isArray(o.details) ? o.details : [o]);
+          items.forEach(it => {
+            const qty = Number(it.qty ?? it.jumlah ?? it.pack ?? it.totalItem ?? 0) || 0;
+            const omset = parseRp(it.subtotal ?? it.total ?? it.omset ?? (it.price && qty ? it.price * qty : 0));
+            if (qty <= 0 && omset <= 0) return;
+            const paket = String(it.paket || it.category || o.paket || "Pesanan").trim();
+            const rasa = String(it.rasa || it.variant || it.flavor || it.nama || o.customer || "Varian").trim();
+            const hpp = it.hpp != null ? parseRp(it.hpp) : omset * DEFAULT_HPP_RATIO;
+            rows.push({ date: dt, paket, rasa, qty: qty || 1, omset, hpp });
+          });
+        });
+      }
+    } catch (_) {}
+    return rows;
   }
 
   function collectFromPemesan(fromStr, toStr){
@@ -1228,19 +1275,22 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
   }
 
   function render(){
-    mountOnce();
+    if (!mountToRekapView()) return;
     const tbody = document.getElementById("crBody");
     const status = document.getElementById("crStatus");
     if (!tbody) return;
     const fromStr = document.getElementById("crFrom")?.value || "";
     const toStr = document.getElementById("crTo")?.value || "";
 
-    const globalOrders = Array.isArray(window.__CIBEL_ORDERS__) ? window.__CIBEL_ORDERS__ : [];
+    const globalOrders = Array.isArray(window.__CIBEL_ORDERS__) && window.__CIBEL_ORDERS__.length
+      ? window.__CIBEL_ORDERS__
+      : collectFromStorage();
+
     let rows = globalOrders.length
       ? globalOrders.filter(r => (!fromStr || !r.date || r.date >= fromStr) && (!toStr || !r.date || r.date <= toStr))
       : collectFromPemesan(fromStr, toStr);
 
-    const srcName = globalOrders.length ? "data order" : "Rekap per Pemesan";
+    const srcName = globalOrders.length ? "data tersimpan" : "Rekap per Pemesan";
     if (status) status.textContent = "Sumber: " + srcName + " • " + (fromStr || "-") + " s/d " + (toStr || "-");
 
     if (!rows.length){
@@ -1298,13 +1348,9 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
       render();
     });
     window.addEventListener("cibel:orders-updated", render);
-    const pemesanTbl = getPemesanTable();
-    if (pemesanTbl?.tBodies?.[0]){
-      new MutationObserver(() => render()).observe(pemesanTbl.tBodies[0], { childList: true, subtree: true, characterData: true });
-    }
+    document.addEventListener("click", () => setTimeout(render, 120));
+    setInterval(mountToRekapView, 800);
     render();
-    setTimeout(render, 1000);
-    setTimeout(render, 2500);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 300));
