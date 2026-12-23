@@ -1100,6 +1100,33 @@
 
 
 
+<script>
+// cibel-rekap-mount-fix
+(function(){
+  function mount(){
+    const sec = document.getElementById("cibelRekapSection");
+    if (!sec) return;
+    const candidates = Array.from(document.querySelectorAll('[id*="rekap" i], [id*="view" i], [class*="view" i]'))
+      .filter(el => el !== sec && !sec.contains(el) && el.offsetParent !== null);
+    const host = candidates.find(el => /rekap/i.test(el.id + " " + el.className))
+      || document.querySelector("main")
+      || document.body;
+    if (host && host !== sec && !sec.contains(host) && sec.parentElement !== host) {
+      host.appendChild(sec);
+    }
+    sec.style.display = "block";
+    sec.style.visibility = "visible";
+    sec.style.opacity = "1";
+  }
+  const obs = new MutationObserver(() => mount());
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(mount, 300));
+  } else {
+    setTimeout(mount, 300);
+  }
+})();
+</script>
 <!-- cibel-rekap-range-v1 -->
 <section id="cibelRekapSection" style="margin:18px 0 28px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb">
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
@@ -1138,8 +1165,9 @@
   try {
     const DEFAULT_HPP_RATIO = 0.55;
     const fmt = n => "Rp" + Math.round(Number(n || 0)).toLocaleString("id-ID");
-    const num = v => {
-      const n = Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
+    const parseRupiah = v => {
+      const clean = String(v ?? "").replace(/rp/i, "").replace(/\./g, "").replace(/,/g, ".").replace(/[^0-9.-]/g, "");
+      const n = Number(clean);
       return Number.isFinite(n) ? n : 0;
     };
     const iso = d => {
@@ -1155,21 +1183,23 @@
       if (f) f.value = a;
       if (t) t.value = b;
     };
-    const collectDom = (fromStr, toStr) => {
+    const collectPemesanTable = (fromStr, toStr) => {
       const cur = activeDate();
       if (fromStr && toStr && (cur < fromStr || cur > toStr)) return [];
+      const heading = Array.from(document.querySelectorAll("h1,h2,h3,h4,div")).find(el => /Rekap per Pemesan/i.test(el.textContent || "") && el.children.length < 4);
+      const box = heading ? (heading.closest("section, .card, .panel, div") || heading.parentElement) : null;
+      const tbl = box ? box.querySelector("table") : null;
+      if (!tbl) return [];
       const rows = [];
-      document.querySelectorAll("table tbody tr").forEach(tr => {
-        if (tr.closest("#crTable")) return;
+      tbl.querySelectorAll("tbody tr").forEach(tr => {
         const tds = Array.from(tr.children).map(td => (td.textContent || "").trim());
-        if (tds.length < 3) return;
-        const label = tds[0];
-        if (!label || /^total$/i.test(label)) return;
-        const omset = num(tds.find(c => /rp/i.test(c)) || 0);
-        const nums = tds.slice(1).filter(c => !/rp/i.test(c)).map(num).filter(n => n > 0);
-        const qty = nums.length ? nums[nums.length - 1] : 0;
+        if (tds.length < 4) return;
+        const nama = tds[0];
+        if (!nama || /^(nama pemesan|total)$/i.test(nama)) return;
+        const qty = Number(String(tds[2] || "0").replace(/[^0-9]/g, "")) || 0;
+        const omset = parseRupiah(tds[3] || "0");
         if (qty > 0 || omset > 0) {
-          rows.push({ paket: "Rekap Aktif", rasa: label, qty: qty || 1, omset, hpp: omset * DEFAULT_HPP_RATIO });
+          rows.push({ paket: "Rekap per Pemesan", rasa: nama, qty, omset, hpp: omset * DEFAULT_HPP_RATIO });
         }
       });
       return rows;
@@ -1179,9 +1209,9 @@
       if (!tbody) return;
       const fromStr = document.getElementById("crFrom")?.value || "";
       const toStr = document.getElementById("crTo")?.value || "";
-      const data = Array.isArray(window.__CIBEL_ORDERS__)
+      const data = Array.isArray(window.__CIBEL_ORDERS__) && window.__CIBEL_ORDERS__.length
         ? window.__CIBEL_ORDERS__.filter(r => (!fromStr || r.date >= fromStr) && (!toStr || r.date <= toStr))
-        : collectDom(fromStr, toStr);
+        : collectPemesanTable(fromStr, toStr);
       if (!data.length) {
         tbody.innerHTML = '<tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Belum ada transaksi pada rentang tanggal ini.</td></tr>';
         return;
@@ -1190,13 +1220,16 @@
       let gQty = 0, gOmset = 0, gHpp = 0;
       data.forEach(r => {
         const pKey = r.paket || "Lainnya", vKey = r.rasa || "Item";
+        const qty = Number(r.qty) || 0;
+        const omset = parseRupiah(r.omset);
+        const hpp = r.hpp != null ? parseRupiah(r.hpp) : omset * DEFAULT_HPP_RATIO;
         if (!map.has(pKey)) map.set(pKey, { qty: 0, omset: 0, hpp: 0, vars: new Map() });
         const g = map.get(pKey);
-        g.qty += r.qty; g.omset += r.omset; g.hpp += r.hpp;
-        gQty += r.qty; gOmset += r.omset; gHpp += r.hpp;
+        g.qty += qty; g.omset += omset; g.hpp += hpp;
+        gQty += qty; gOmset += omset; gHpp += hpp;
         if (!g.vars.has(vKey)) g.vars.set(vKey, { qty: 0, omset: 0, hpp: 0 });
         const v = g.vars.get(vKey);
-        v.qty += r.qty; v.omset += r.omset; v.hpp += r.hpp;
+        v.qty += qty; v.omset += omset; v.hpp += hpp;
       });
       const out = [];
       map.forEach((g, paket) => {
@@ -1230,32 +1263,5 @@
 })();
 </script>
 <!-- /cibel-rekap-range-v1 -->
-<script>
-// cibel-rekap-mount-fix
-(function(){
-  function mount(){
-    const sec = document.getElementById("cibelRekapSection");
-    if (!sec) return;
-    const candidates = Array.from(document.querySelectorAll('[id*="rekap" i], [id*="view" i], [class*="view" i]'))
-      .filter(el => el !== sec && !sec.contains(el) && el.offsetParent !== null);
-    const host = candidates.find(el => /rekap/i.test(el.id + " " + el.className))
-      || document.querySelector("main")
-      || document.body;
-    if (host && host !== sec && !sec.contains(host) && sec.parentElement !== host) {
-      host.appendChild(sec);
-    }
-    sec.style.display = "block";
-    sec.style.visibility = "visible";
-    sec.style.opacity = "1";
-  }
-  const obs = new MutationObserver(() => mount());
-  obs.observe(document.documentElement, { childList: true, subtree: true });
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(mount, 300));
-  } else {
-    setTimeout(mount, 300);
-  }
-})();
-</script>
 </body>
 </html>
