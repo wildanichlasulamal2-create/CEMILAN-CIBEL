@@ -1101,39 +1101,6 @@
 
 
 <!-- cibel-rekap-range-v1 -->
-<section id="cibelRekapSection" style="margin:18px 0 28px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb">
-  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
-    <div>
-      <h3 style="margin:0;font-size:1rem;color:#2b1b22">Rekap Penjualan per Varian &amp; Periode</h3>
-      <div style="font-size:0.78rem;color:#7c5d6a">Ringkasan rasa laku, omset, HPP, dan laba bersih (bisa cek per tanggal atau rentang 1–30).</div>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
-      <input type="date" id="crFrom" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
-      <span style="font-size:0.8rem;color:#7c5d6a">s/d</span>
-      <input type="date" id="crTo" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
-      <button type="button" id="crTodayBtn" style="padding:6px 10px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;color:#2b1b22;font-size:0.8rem;cursor:pointer">Per Tanggal</button>
-      <button type="button" id="crMonthBtn" style="padding:6px 10px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;color:#2b1b22;font-size:0.8rem;cursor:pointer">Tgl 1–30</button>
-      <button type="button" id="crRunBtn" style="padding:6px 12px;border-radius:8px;border:0;background:#b84a72;color:#fff;font-weight:700;font-size:0.8rem;cursor:pointer">Tampilkan</button>
-      <button type="button" id="crToggleLegacyBtn" style="padding:6px 10px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;color:#5c283d;font-size:0.78rem;cursor:pointer">Toggle Rekap Lama</button>
-    </div>
-  </div>
-  <div style="overflow-x:auto">
-    <table id="crTable" style="width:100%;border-collapse:collapse;font-size:0.82rem;background:#fff;border-radius:10px;overflow:hidden">
-      <thead>
-        <tr style="background:#f7e8ef;color:#4a2333;text-align:left">
-          <th style="padding:8px 10px">Paket / Rasa</th>
-          <th style="padding:8px 10px;text-align:right">Qty</th>
-          <th style="padding:8px 10px;text-align:right">Omset</th>
-          <th style="padding:8px 10px;text-align:right">HPP</th>
-          <th style="padding:8px 10px;text-align:right">Bersih</th>
-        </tr>
-      </thead>
-      <tbody id="crBody">
-        <tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Memuat rekap...</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
 <script>
 (function(){
   const DEFAULT_HPP_RATIO = 0.55;
@@ -1293,5 +1260,135 @@
 })();
 </script>
 
+<!-- cibel-rekap-range-v1 -->
+<section id="cibelRekapSection" style="margin:18px 0 28px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+    <div>
+      <h3 style="margin:0;font-size:1rem;color:#2b1b22">Rekap Penjualan per Varian &amp; Periode</h3>
+      <div style="font-size:0.78rem;color:#7c5d6a">Cek per tanggal atau rentang 1–30 (omset, estimasi HPP, dan bersih).</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+      <input type="date" id="crFrom" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
+      <span style="font-size:0.8rem;color:#7c5d6a">s/d</span>
+      <input type="date" id="crTo" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
+      <button type="button" id="crTodayBtn" style="padding:6px 10px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;color:#2b1b22;font-size:0.8rem;cursor:pointer">Per Tanggal</button>
+      <button type="button" id="crMonthBtn" style="padding:6px 10px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;color:#2b1b22;font-size:0.8rem;cursor:pointer">Tgl 1–30</button>
+      <button type="button" id="crRunBtn" style="padding:6px 12px;border-radius:8px;border:0;background:#b84a72;color:#fff;font-weight:700;font-size:0.8rem;cursor:pointer">Tampilkan</button>
+    </div>
+  </div>
+  <div style="overflow-x:auto">
+    <table id="crTable" style="width:100%;border-collapse:collapse;font-size:0.82rem;background:#fff;border-radius:10px;overflow:hidden">
+      <thead>
+        <tr style="background:#f7e8ef;color:#4a2333;text-align:left">
+          <th style="padding:8px 10px">Paket / Rasa</th>
+          <th style="padding:8px 10px;text-align:right">Qty</th>
+          <th style="padding:8px 10px;text-align:right">Omset</th>
+          <th style="padding:8px 10px;text-align:right">HPP</th>
+          <th style="padding:8px 10px;text-align:right">Bersih</th>
+        </tr>
+      </thead>
+      <tbody id="crBody">
+        <tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Memuat rekap...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<script>
+(function(){
+  try {
+    const DEFAULT_HPP_RATIO = 0.55;
+    const fmt = n => "Rp" + Math.round(Number(n || 0)).toLocaleString("id-ID");
+    const num = v => {
+      const n = Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
+      return Number.isFinite(n) ? n : 0;
+    };
+    const iso = d => {
+      const p = x => String(x).padStart(2, "0");
+      return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+    };
+    const activeDate = () => {
+      const el = Array.from(document.querySelectorAll('input[type="date"]')).find(i => i.id !== "crFrom" && i.id !== "crTo");
+      return (el && el.value) ? el.value : iso(new Date());
+    };
+    const setRange = (a, b) => {
+      const f = document.getElementById("crFrom"), t = document.getElementById("crTo");
+      if (f) f.value = a;
+      if (t) t.value = b;
+    };
+    const collectDom = (fromStr, toStr) => {
+      const cur = activeDate();
+      if (fromStr && toStr && (cur < fromStr || cur > toStr)) return [];
+      const rows = [];
+      document.querySelectorAll("table tbody tr").forEach(tr => {
+        if (tr.closest("#crTable")) return;
+        const tds = Array.from(tr.children).map(td => (td.textContent || "").trim());
+        if (tds.length < 3) return;
+        const label = tds[0];
+        if (!label || /^total$/i.test(label)) return;
+        const omset = num(tds.find(c => /rp/i.test(c)) || 0);
+        const nums = tds.slice(1).filter(c => !/rp/i.test(c)).map(num).filter(n => n > 0);
+        const qty = nums.length ? nums[nums.length - 1] : 0;
+        if (qty > 0 || omset > 0) {
+          rows.push({ paket: "Rekap Aktif", rasa: label, qty: qty || 1, omset, hpp: omset * DEFAULT_HPP_RATIO });
+        }
+      });
+      return rows;
+    };
+    const render = () => {
+      const tbody = document.getElementById("crBody");
+      if (!tbody) return;
+      const fromStr = document.getElementById("crFrom")?.value || "";
+      const toStr = document.getElementById("crTo")?.value || "";
+      const data = Array.isArray(window.__CIBEL_ORDERS__)
+        ? window.__CIBEL_ORDERS__.filter(r => (!fromStr || r.date >= fromStr) && (!toStr || r.date <= toStr))
+        : collectDom(fromStr, toStr);
+      if (!data.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Belum ada transaksi pada rentang tanggal ini.</td></tr>';
+        return;
+      }
+      const map = new Map();
+      let gQty = 0, gOmset = 0, gHpp = 0;
+      data.forEach(r => {
+        const pKey = r.paket || "Lainnya", vKey = r.rasa || "Item";
+        if (!map.has(pKey)) map.set(pKey, { qty: 0, omset: 0, hpp: 0, vars: new Map() });
+        const g = map.get(pKey);
+        g.qty += r.qty; g.omset += r.omset; g.hpp += r.hpp;
+        gQty += r.qty; gOmset += r.omset; gHpp += r.hpp;
+        if (!g.vars.has(vKey)) g.vars.set(vKey, { qty: 0, omset: 0, hpp: 0 });
+        const v = g.vars.get(vKey);
+        v.qty += r.qty; v.omset += r.omset; v.hpp += r.hpp;
+      });
+      const out = [];
+      map.forEach((g, paket) => {
+        out.push('<tr style="background:#fdf3f7;font-weight:700;color:#5c283d"><td colspan="5" style="padding:7px 10px">-- ' + paket + ' --</td></tr>');
+        g.vars.forEach((v, rasa) => {
+          out.push('<tr style="border-bottom:1px solid #f2e4ea"><td style="padding:6px 10px 6px 22px">' + rasa + '</td><td style="padding:6px 10px;text-align:right">' + v.qty + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.omset) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.hpp) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.omset - v.hpp) + '</td></tr>');
+        });
+        out.push('<tr style="background:#faf5f7;font-weight:600;border-bottom:1px solid #e6cfd9"><td style="padding:6px 10px">Total ' + paket + '</td><td style="padding:6px 10px;text-align:right">' + g.qty + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.omset) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.hpp) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.omset - g.hpp) + '</td></tr>');
+      });
+      out.push('<tr style="background:#b84a72;color:#fff;font-weight:700"><td style="padding:9px 10px">TOTAL</td><td style="padding:9px 10px;text-align:right">' + gQty + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gOmset) + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gHpp) + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gOmset - gHpp) + '</td></tr>');
+      tbody.innerHTML = out.join("");
+    };
+    const init = () => {
+      const d = new Date(activeDate() + "T00:00:00");
+      setRange(iso(new Date(d.getFullYear(), d.getMonth(), 1)), iso(new Date(d.getFullYear(), d.getMonth(), 30)));
+      document.getElementById("crRunBtn")?.addEventListener("click", render);
+      document.getElementById("crFrom")?.addEventListener("change", render);
+      document.getElementById("crTo")?.addEventListener("change", render);
+      document.getElementById("crTodayBtn")?.addEventListener("click", () => { const x = activeDate(); setRange(x, x); render(); });
+      document.getElementById("crMonthBtn")?.addEventListener("click", () => {
+        const x = new Date(activeDate() + "T00:00:00");
+        setRange(iso(new Date(x.getFullYear(), x.getMonth(), 1)), iso(new Date(x.getFullYear(), x.getMonth(), 30)));
+        render();
+      });
+      render();
+      setTimeout(render, 800);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 300));
+    else setTimeout(init, 300);
+  } catch (_) {}
+})();
+</script>
+<!-- /cibel-rekap-range-v1 -->
 </body>
 </html>
