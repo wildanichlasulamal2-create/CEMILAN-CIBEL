@@ -898,13 +898,46 @@
       rC5.textContent = dayTx.filter(x => x.category === 'cireng_5').reduce((s, x) => s + x.qty, 0) + ' pack';
       rCilok.textContent = dayTx.filter(x => x.category === 'cilok').reduce((s, x) => s + x.qty, 0) + ' porsi';
 
-      const byCust = {};
+      
+// cibel-firestore-bridge-start
+function __cibelPublishOrders(dateStr, rawOrders) {
+  try {
+    const list = Array.isArray(rawOrders) ? rawOrders : Object.values(rawOrders || {});
+    const normalized = [];
+    list.forEach(o => {
+      if (!o || typeof o !== "object") return;
+      const dt = String(o.date || o.tanggal || o.tgl || dateStr || "").slice(0, 10);
+      const customer = String(o.customer || o.nama || o.pemesan || "").trim();
+      const items = Array.isArray(o.items) ? o.items : (Array.isArray(o.details) ? o.details : [o]);
+      items.forEach(it => {
+        const qty = Number(it.qty ?? it.jumlah ?? it.pack ?? it.totalItem ?? 0) || 0;
+        const price = Number(it.price ?? it.harga ?? 0) || 0;
+        const omset = Number(it.subtotal ?? it.total ?? it.omset ?? (price && qty ? price * qty : o.omset ?? o.total ?? 0)) || 0;
+        if (qty <= 0 && omset <= 0) return;
+        const paket = String(it.paket || it.category || o.paket || "Pesanan").trim();
+        const rasa = String(it.rasa || it.variant || it.flavor || it.nama || customer || "Varian").trim();
+        const hpp = it.hpp != null ? Number(it.hpp) || 0 : omset * 0.55;
+        normalized.push({ date: dt, customer, paket, rasa, qty: qty || 1, omset, hpp });
+      });
+    });
+    window.__CIBEL_ORDERS__ = normalized;
+    window.__CIBEL_ACTIVE_DATE__ = String(dateStr || "").slice(0, 10);
+    window.dispatchEvent(new CustomEvent("cibel:orders-updated", { detail: { date: window.__CIBEL_ACTIVE_DATE__, orders: normalized } }));
+  } catch (_) {}
+}
+// cibel-firestore-bridge-end
+
+const byCust = {};
       dayTx.filter(x => x.type === 'sale').forEach(x => {
         const k = x.customer || 'Tanpa Nama';
         if (!byCust[k]) byCust[k] = { orders: 0, qty: 0, omzet: 0 };
         byCust[k].orders++; byCust[k].qty += Number(x.qty || 0); byCust[k].omzet += Number(x.omzet || 0);
       });
       const custRows = Object.entries(byCust).sort((a, b) => b[1].omzet - a[1].omzet);
+// cibel-firestore-bridge-start
+if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !== "undefined" ? activeDate : "", entries); }
+// cibel-firestore-bridge-end
+
       rekapCustomerBody.innerHTML = custRows.length
         ? custRows.map(([name, v]) => `<tr><td>${name}</td><td>${v.orders}</td><td>${v.qty}</td><td>${rp(v.omzet)}</td></tr>`).join('')
         : `<tr><td colspan="4" style="color:var(--muted)">Belum ada pesanan di tanggal ini.</td></tr>`;
@@ -1100,39 +1133,12 @@
 
 
 
-<script>
-// cibel-rekap-mount-fix
-(function(){
-  function mount(){
-    const sec = document.getElementById("cibelRekapSection");
-    if (!sec) return;
-    const candidates = Array.from(document.querySelectorAll('[id*="rekap" i], [id*="view" i], [class*="view" i]'))
-      .filter(el => el !== sec && !sec.contains(el) && el.offsetParent !== null);
-    const host = candidates.find(el => /rekap/i.test(el.id + " " + el.className))
-      || document.querySelector("main")
-      || document.body;
-    if (host && host !== sec && !sec.contains(host) && sec.parentElement !== host) {
-      host.appendChild(sec);
-    }
-    sec.style.display = "block";
-    sec.style.visibility = "visible";
-    sec.style.opacity = "1";
-  }
-  const obs = new MutationObserver(() => mount());
-  obs.observe(document.documentElement, { childList: true, subtree: true });
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(mount, 300));
-  } else {
-    setTimeout(mount, 300);
-  }
-})();
-</script>
 <!-- cibel-rekap-range-v1 -->
 <section id="cibelRekapSection" style="margin:18px 0 28px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb">
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
     <div>
       <h3 style="margin:0;font-size:1rem;color:#2b1b22">Rekap Penjualan per Varian &amp; Periode</h3>
-      <div style="font-size:0.78rem;color:#7c5d6a">Cek per tanggal atau rentang 1–30 (omset, estimasi HPP, dan bersih).</div>
+      <div id="crStatus" style="font-size:0.78rem;color:#7c5d6a">Menunggu sinkronisasi Firestore...</div>
     </div>
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
       <input type="date" id="crFrom" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
@@ -1161,105 +1167,152 @@
   </div>
 </section>
 <script>
+// cibel-rekap-mount-fix
 (function(){
-  try {
-    const DEFAULT_HPP_RATIO = 0.55;
-    const fmt = n => "Rp" + Math.round(Number(n || 0)).toLocaleString("id-ID");
-    const parseRupiah = v => {
-      const clean = String(v ?? "").replace(/rp/i, "").replace(/\./g, "").replace(/,/g, ".").replace(/[^0-9.-]/g, "");
-      const n = Number(clean);
-      return Number.isFinite(n) ? n : 0;
-    };
-    const iso = d => {
-      const p = x => String(x).padStart(2, "0");
-      return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
-    };
-    const activeDate = () => {
-      const el = Array.from(document.querySelectorAll('input[type="date"]')).find(i => i.id !== "crFrom" && i.id !== "crTo");
-      return (el && el.value) ? el.value : iso(new Date());
-    };
-    const setRange = (a, b) => {
-      const f = document.getElementById("crFrom"), t = document.getElementById("crTo");
-      if (f) f.value = a;
-      if (t) t.value = b;
-    };
-    const collectPemesanTable = (fromStr, toStr) => {
-      const cur = activeDate();
-      if (fromStr && toStr && (cur < fromStr || cur > toStr)) return [];
-      const heading = Array.from(document.querySelectorAll("h1,h2,h3,h4,div")).find(el => /Rekap per Pemesan/i.test(el.textContent || "") && el.children.length < 4);
-      const box = heading ? (heading.closest("section, .card, .panel, div") || heading.parentElement) : null;
-      const tbl = box ? box.querySelector("table") : null;
-      if (!tbl) return [];
-      const rows = [];
-      tbl.querySelectorAll("tbody tr").forEach(tr => {
-        const tds = Array.from(tr.children).map(td => (td.textContent || "").trim());
-        if (tds.length < 4) return;
-        const nama = tds[0];
-        if (!nama || /^(nama pemesan|total)$/i.test(nama)) return;
-        const qty = Number(String(tds[2] || "0").replace(/[^0-9]/g, "")) || 0;
-        const omset = parseRupiah(tds[3] || "0");
-        if (qty > 0 || omset > 0) {
-          rows.push({ paket: "Rekap per Pemesan", rasa: nama, qty, omset, hpp: omset * DEFAULT_HPP_RATIO });
-        }
-      });
-      return rows;
-    };
-    const render = () => {
-      const tbody = document.getElementById("crBody");
-      if (!tbody) return;
-      const fromStr = document.getElementById("crFrom")?.value || "";
-      const toStr = document.getElementById("crTo")?.value || "";
-      const data = Array.isArray(window.__CIBEL_ORDERS__) && window.__CIBEL_ORDERS__.length
-        ? window.__CIBEL_ORDERS__.filter(r => (!fromStr || r.date >= fromStr) && (!toStr || r.date <= toStr))
-        : collectPemesanTable(fromStr, toStr);
-      if (!data.length) {
-        tbody.innerHTML = '<tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Belum ada transaksi pada rentang tanggal ini.</td></tr>';
-        return;
+  const DEFAULT_HPP_RATIO = 0.55;
+  const fmt = n => "Rp" + Math.round(Number(n || 0)).toLocaleString("id-ID");
+  const parseRp = v => {
+    const clean = String(v ?? "").replace(/rp/i, "").replace(/\./g, "").replace(/,/g, ".").replace(/[^0-9.-]/g, "");
+    const n = Number(clean);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const iso = d => {
+    const p = x => String(x).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  };
+  const activeDate = () => {
+    if (window.__CIBEL_ACTIVE_DATE__) return window.__CIBEL_ACTIVE_DATE__;
+    const el = Array.from(document.querySelectorAll('input[type="date"]')).find(i => i.id !== "crFrom" && i.id !== "crTo");
+    return (el && el.value) ? el.value : iso(new Date());
+  };
+  const setRange = (a, b) => {
+    const f = document.getElementById("crFrom"), t = document.getElementById("crTo");
+    if (f) f.value = a;
+    if (t) t.value = b;
+  };
+
+  function getPemesanTable(){
+    return Array.from(document.querySelectorAll("table")).find(t => {
+      if (t.closest("#cibelRekapSection")) return false;
+      const head = (t.querySelector("thead")?.textContent || "").toLowerCase();
+      return head.includes("nama pemesan") && head.includes("total omset");
+    }) || null;
+  }
+
+  function mount(){
+    const sec = document.getElementById("cibelRekapSection");
+    if (!sec) return;
+    const tbl = getPemesanTable();
+    const card = tbl?.closest("section, .card, .panel, div");
+    if (card && card.parentElement && card.parentElement !== sec && card.nextElementSibling !== sec){
+      card.insertAdjacentElement("afterend", sec);
+    }
+    sec.style.cssText = "margin:18px 0 28px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb;display:block!important;visibility:visible!important;opacity:1!important;";
+  }
+
+  function collectFallbackPemesan(fromStr, toStr){
+    const cur = activeDate();
+    if (fromStr && toStr && (cur < fromStr || cur > toStr)) return [];
+    const tbl = getPemesanTable();
+    if (!tbl) return [];
+    const rows = [];
+    tbl.querySelectorAll("tbody tr").forEach(tr => {
+      const tds = Array.from(tr.children).map(td => (td.textContent || "").trim());
+      if (tds.length < 4) return;
+      const nama = tds[0];
+      const omsetText = tds[3] || "";
+      if (!nama || /^\d+$/.test(nama) || /^\d{4}-\d{2}-\d{2}$/.test(nama) || /^(nama pemesan|total)$/i.test(nama)) return;
+      if (!/rp/i.test(omsetText)) return;
+      const qty = Number((tds[2] || "0").replace(/[^0-9]/g, "")) || 0;
+      const omset = parseRp(omsetText);
+      if (qty > 0 && omset > 0){
+        rows.push({ date: cur, paket: "Rekap per Pemesan", rasa: nama, qty, omset, hpp: omset * DEFAULT_HPP_RATIO });
       }
-      const map = new Map();
-      let gQty = 0, gOmset = 0, gHpp = 0;
-      data.forEach(r => {
-        const pKey = r.paket || "Lainnya", vKey = r.rasa || "Item";
-        const qty = Number(r.qty) || 0;
-        const omset = parseRupiah(r.omset);
-        const hpp = r.hpp != null ? parseRupiah(r.hpp) : omset * DEFAULT_HPP_RATIO;
-        if (!map.has(pKey)) map.set(pKey, { qty: 0, omset: 0, hpp: 0, vars: new Map() });
-        const g = map.get(pKey);
-        g.qty += qty; g.omset += omset; g.hpp += hpp;
-        gQty += qty; gOmset += omset; gHpp += hpp;
-        if (!g.vars.has(vKey)) g.vars.set(vKey, { qty: 0, omset: 0, hpp: 0 });
-        const v = g.vars.get(vKey);
-        v.qty += qty; v.omset += omset; v.hpp += hpp;
+    });
+    return rows;
+  }
+
+  function render(){
+    mount();
+    const tbody = document.getElementById("crBody");
+    const status = document.getElementById("crStatus");
+    if (!tbody) return;
+    const fromStr = document.getElementById("crFrom")?.value || "";
+    const toStr = document.getElementById("crTo")?.value || "";
+
+    const globalOrders = Array.isArray(window.__CIBEL_ORDERS__) ? window.__CIBEL_ORDERS__ : [];
+    let rows = globalOrders.filter(r => (!fromStr || !r.date || r.date >= fromStr) && (!toStr || !r.date || r.date <= toStr));
+    let source = "Firestore bridge";
+    if (!rows.length && !globalOrders.length){
+      rows = collectFallbackPemesan(fromStr, toStr);
+      source = "tabel Pemesan (menunggu bridge)";
+    }
+    if (status) status.textContent = "Sumber: " + source + " • " + (fromStr || "-") + " s/d " + (toStr || "-");
+
+    if (!rows.length){
+      tbody.innerHTML = '<tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Belum ada transaksi pada rentang tanggal ini.</td></tr>';
+      return;
+    }
+
+    const map = new Map();
+    let gQty = 0, gOmset = 0, gHpp = 0;
+    rows.forEach(r => {
+      const pKey = r.paket || "Lainnya", vKey = r.rasa || "Item";
+      const qty = Number(r.qty) || 0;
+      const omset = parseRp(r.omset);
+      const hpp = r.hpp != null ? parseRp(r.hpp) : omset * DEFAULT_HPP_RATIO;
+      if (!map.has(pKey)) map.set(pKey, { qty: 0, omset: 0, hpp: 0, vars: new Map() });
+      const g = map.get(pKey);
+      g.qty += qty; g.omset += omset; g.hpp += hpp;
+      gQty += qty; gOmset += omset; gHpp += hpp;
+      if (!g.vars.has(vKey)) g.vars.set(vKey, { qty: 0, omset: 0, hpp: 0 });
+      const v = g.vars.get(vKey);
+      v.qty += qty; v.omset += omset; v.hpp += hpp;
+    });
+
+    const out = [];
+    map.forEach((g, paket) => {
+      out.push('<tr style="background:#fdf3f7;font-weight:700;color:#5c283d"><td colspan="5" style="padding:7px 10px">-- ' + paket + ' --</td></tr>');
+      g.vars.forEach((v, rasa) => {
+        out.push('<tr style="border-bottom:1px solid #f2e4ea"><td style="padding:6px 10px 6px 22px">' + rasa + '</td><td style="padding:6px 10px;text-align:right">' + v.qty + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.omset) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.hpp) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.omset - v.hpp) + '</td></tr>');
       });
-      const out = [];
-      map.forEach((g, paket) => {
-        out.push('<tr style="background:#fdf3f7;font-weight:700;color:#5c283d"><td colspan="5" style="padding:7px 10px">-- ' + paket + ' --</td></tr>');
-        g.vars.forEach((v, rasa) => {
-          out.push('<tr style="border-bottom:1px solid #f2e4ea"><td style="padding:6px 10px 6px 22px">' + rasa + '</td><td style="padding:6px 10px;text-align:right">' + v.qty + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.omset) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.hpp) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.omset - v.hpp) + '</td></tr>');
-        });
-        out.push('<tr style="background:#faf5f7;font-weight:600;border-bottom:1px solid #e6cfd9"><td style="padding:6px 10px">Total ' + paket + '</td><td style="padding:6px 10px;text-align:right">' + g.qty + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.omset) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.hpp) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.omset - g.hpp) + '</td></tr>');
-      });
-      out.push('<tr style="background:#b84a72;color:#fff;font-weight:700"><td style="padding:9px 10px">TOTAL</td><td style="padding:9px 10px;text-align:right">' + gQty + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gOmset) + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gHpp) + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gOmset - gHpp) + '</td></tr>');
-      tbody.innerHTML = out.join("");
-    };
-    const init = () => {
-      const d = new Date(activeDate() + "T00:00:00");
+      out.push('<tr style="background:#faf5f7;font-weight:600;border-bottom:1px solid #e6cfd9"><td style="padding:6px 10px">Total ' + paket + '</td><td style="padding:6px 10px;text-align:right">' + g.qty + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.omset) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.hpp) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.omset - g.hpp) + '</td></tr>');
+    });
+    out.push('<tr style="background:#b84a72;color:#fff;font-weight:700"><td style="padding:9px 10px">TOTAL</td><td style="padding:9px 10px;text-align:right">' + gQty + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gOmset) + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gHpp) + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gOmset - gHpp) + '</td></tr>');
+    tbody.innerHTML = out.join("");
+  }
+
+  function bind(){
+    const d = new Date(activeDate() + "T00:00:00");
+    if (!Number.isNaN(d.getTime())) {
       setRange(iso(new Date(d.getFullYear(), d.getMonth(), 1)), iso(new Date(d.getFullYear(), d.getMonth(), 30)));
-      document.getElementById("crRunBtn")?.addEventListener("click", render);
-      document.getElementById("crFrom")?.addEventListener("change", render);
-      document.getElementById("crTo")?.addEventListener("change", render);
-      document.getElementById("crTodayBtn")?.addEventListener("click", () => { const x = activeDate(); setRange(x, x); render(); });
-      document.getElementById("crMonthBtn")?.addEventListener("click", () => {
-        const x = new Date(activeDate() + "T00:00:00");
+    }
+    document.getElementById("crRunBtn")?.addEventListener("click", render);
+    document.getElementById("crFrom")?.addEventListener("change", render);
+    document.getElementById("crTo")?.addEventListener("change", render);
+    document.getElementById("crTodayBtn")?.addEventListener("click", () => { const x = activeDate(); setRange(x, x); render(); });
+    document.getElementById("crMonthBtn")?.addEventListener("click", () => {
+      const x = new Date(activeDate() + "T00:00:00");
+      if (!Number.isNaN(x.getTime())) {
         setRange(iso(new Date(x.getFullYear(), x.getMonth(), 1)), iso(new Date(x.getFullYear(), x.getMonth(), 30)));
-        render();
-      });
+      }
       render();
-      setTimeout(render, 800);
-    };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 300));
-    else setTimeout(init, 300);
-  } catch (_) {}
+    });
+    window.addEventListener("cibel:orders-updated", render);
+    render();
+    setTimeout(render, 800);
+    setTimeout(render, 2000);
+  }
+
+  new MutationObserver(() => {
+    const sec = document.getElementById("cibelRekapSection");
+    const tbl = getPemesanTable();
+    const card = tbl?.closest("section, .card, .panel, div");
+    if (sec && card && card.parentElement && card.nextElementSibling !== sec) mount();
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(bind, 300));
+  else setTimeout(bind, 300);
 })();
 </script>
 <!-- /cibel-rekap-range-v1 -->
