@@ -1039,5 +1039,112 @@
   setTimeout(enhanceRows, 500);
 })();
 </script>
+
+<!-- cibel-fast-matrix -->
+<div id="cibelFastMatrix" style="margin:10px 0 14px;padding:12px 14px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+    <div>
+      <strong style="font-size:0.9rem;color:#2b1b22">Input Cepat 1 Pembeli (Multi-Rasa)</strong>
+      <div style="font-size:0.75rem;color:#7c5d6a">Isi nama &amp; qty per rasa, lalu klik Isi ke Tabel (otomatis bikin baris &amp; isi Qty).</div>
+    </div>
+    <button type="button" id="cfmFillBtn" style="padding:7px 12px;border-radius:10px;border:0;background:#b84a72;color:#fff;font-weight:700;font-size:0.8rem;cursor:pointer">Isi ke Tabel</button>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px">
+    <input type="text" id="cfmName" placeholder="Nama pemesan (cth: Asa)" style="padding:7px 9px;border-radius:8px;border:1px solid #dfc8d2;background:#fff" />
+    <select id="cfmPackMatch" style="padding:7px 9px;border-radius:8px;border:1px solid #dfc8d2;background:#fff">
+      <option value="">Ikuti paket baris / default</option>
+      <option value="5">Cireng Isi 5</option>
+      <option value="3">Cireng Isi 3</option>
+      <option value="cilok">Cilok</option>
+    </select>
+    <select id="cfmEdge" style="padding:7px 9px;border-radius:8px;border:1px solid #dfc8d2;background:#fff">
+      <option value="Pedas">Pedas</option>
+      <option value="Original">Original</option>
+    </select>
+  </div>
+  <div id="cfmVariants" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px"></div>
+</div>
+<script>
+(function(){
+  const VARIANTS = ["Ati","Ayam","Jando","Usus","Keju Lumer","Gajih","Mix Jando+Ayam","Mix"];
+  function mount(){
+    const wrap = document.getElementById("cibelFastMatrix");
+    const grid = document.getElementById("cfmVariants");
+    const btn = document.getElementById("cfmFillBtn");
+    if (!wrap || !grid || !btn || grid.dataset.ready) return;
+    grid.dataset.ready = "1";
+
+    grid.innerHTML = VARIANTS.map(v => `
+      <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border:1px solid #ead8df;border-radius:8px;background:#fff;font-size:0.78rem">
+        <span>${v}</span>
+        <input type="number" min="0" value="0" data-var="${v}" class="cfm-qty" style="width:48px;padding:3px 5px;border:1px solid #dcc4ce;border-radius:6px;text-align:center" />
+      </label>
+    `).join("");
+
+    const heading = [...document.querySelectorAll("h1,h2,h3,div,strong")].find(el => /Form Pesanan Harian/i.test(el.textContent || "") && el.children.length === 0);
+    if (heading && heading.parentElement) {
+      heading.parentElement.insertBefore(wrap, heading.nextSibling);
+    }
+
+    btn.addEventListener("click", () => {
+      const name = (document.getElementById("cfmName")?.value || "").trim();
+      const edge = document.getElementById("cfmEdge")?.value || "Pedas";
+      const packHint = document.getElementById("cfmPackMatch")?.value || "";
+      const entries = [...grid.querySelectorAll(".cfm-qty")]
+        .map(inp => ({ v: inp.dataset.var, q: parseInt(inp.value || "0", 10) }))
+        .filter(x => x.q > 0);
+      if (!name || !entries.length) return;
+
+      const addRowBtn = [...document.querySelectorAll("button")].find(b => /tambah baris/i.test(b.textContent || ""));
+      const tbody = document.querySelector("table tbody");
+      if (!tbody) return;
+
+      const ensureRows = (needed) => new Promise(resolve => {
+        const step = () => {
+          const emptyRows = [...tbody.querySelectorAll("tr")].filter(tr => {
+            const n = tr.querySelector("input[type="text"]");
+            const q = tr.querySelector("input[type="number"]");
+            return n && !n.value.trim() && (!q || !parseInt(q.value || "0", 10));
+          });
+          if (emptyRows.length >= needed || !addRowBtn) return resolve(emptyRows);
+          addRowBtn.click();
+          setTimeout(step, 35);
+        };
+        step();
+      });
+
+      ensureRows(entries.length).then(rows => {
+        entries.forEach((ent, i) => {
+          const tr = rows[i];
+          if (!tr) return;
+          const nameInp = tr.querySelector("input[type="text"]");
+          const qtyInp = tr.querySelector("input[type="number"]");
+          const selects = [...tr.querySelectorAll("select")];
+          if (nameInp) { nameInp.value = name; nameInp.dispatchEvent(new Event("input", { bubbles: true })); }
+          selects.forEach(sel => {
+            const opts = [...sel.options];
+            const varMatch = opts.find(o => o.textContent.trim().toLowerCase() === ent.v.toLowerCase());
+            if (varMatch) { sel.value = varMatch.value; sel.dispatchEvent(new Event("change", { bubbles: true })); }
+            if (packHint) {
+              const pMatch = opts.find(o => o.textContent.toLowerCase().includes(packHint));
+              if (pMatch) { sel.value = pMatch.value; sel.dispatchEvent(new Event("change", { bubbles: true })); }
+            }
+            const eMatch = opts.find(o => o.textContent.trim().toLowerCase() === edge.toLowerCase());
+            if (eMatch && sel !== selects[1]) { sel.value = eMatch.value; sel.dispatchEvent(new Event("change", { bubbles: true })); }
+          });
+          if (qtyInp) {
+            qtyInp.value = String(ent.q);
+            qtyInp.dispatchEvent(new Event("input", { bubbles: true }));
+            qtyInp.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        });
+        grid.querySelectorAll(".cfm-qty").forEach(inp => inp.value = "0");
+      });
+    });
+  }
+  window.addEventListener("DOMContentLoaded", () => setTimeout(mount, 400));
+  new MutationObserver(() => mount()).observe(document.body || document.documentElement, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
