@@ -386,7 +386,37 @@
         <button type="button" class="secondary mini-btn" id="cancelEditBtn">Batal</button>
         <button type="submit" class="mini-btn">Simpan Perubahan</button>
       </div>
-    </form>
+    
+    <!-- cibel-quick-builder -->
+    <div id="cibelQuickBuilder" style="margin:10px 0 12px;padding:12px;border:1px solid #ead8df;border-radius:12px;background:#fffdfd">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+        <strong style="font-size:0.86rem;color:#2b1b22">Tambah Multi-Varian (1 Nota)</strong>
+        <button type="button" id="cqbClearBtn" style="font-size:0.74rem;padding:4px 8px;border-radius:8px;border:1px solid #e3cad4;background:#faf4f6;color:#9f3b60;cursor:pointer">Reset</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px">
+        <select id="cqbPack" style="padding:7px;border-radius:8px;border:1px solid #dfc8d2">
+          <option value="Cireng Isi 5">Cireng Isi 5</option>
+          <option value="Cireng Isi 3">Cireng Isi 3</option>
+          <option value="Cilok">Cilok</option>
+        </select>
+        <select id="cqbVariant" style="padding:7px;border-radius:8px;border:1px solid #dfc8d2">
+          <option value="Ati">Ati</option>
+          <option value="Ayam">Ayam</option>
+          <option value="Jando">Jando</option>
+          <option value="Usus">Usus</option>
+          <option value="Keju Lumer">Keju Lumer</option>
+          <option value="Gajih">Gajih</option>
+          <option value="Mix Jando+Ayam">Mix Jando+Ayam</option>
+          <option value="Mix">Mix</option>
+        </select>
+        <input type="number" id="cqbQty" min="1" value="1" style="padding:7px;border-radius:8px;border:1px solid #dfc8d2" />
+        <button type="button" id="cqbAddBtn" style="padding:7px 10px;border-radius:8px;border:0;background:#b84a72;color:#fff;font-weight:700;cursor:pointer">+ Tambah</button>
+      </div>
+      <div id="cqbChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
+      <input type="text" id="cqbSummary" readonly placeholder="Ringkasan item otomatis muncul di sini..." style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #e7d8df;background:#faf5f7;font-size:0.82rem;color:#3a252e" />
+    </div>
+  
+</form>
   </div>
 
   <script type="module">
@@ -932,5 +962,54 @@
       updateCharts(data);
     }
   </script>
+
+    <script>
+    (function(){
+      const items = [];
+      const packEl = document.getElementById("cqbPack");
+      const varEl = document.getElementById("cqbVariant");
+      const qtyEl = document.getElementById("cqbQty");
+      const chipsEl = document.getElementById("cqbChips");
+      const sumEl = document.getElementById("cqbSummary");
+      const addBtn = document.getElementById("cqbAddBtn");
+      const clrBtn = document.getElementById("cqbClearBtn");
+      if (!addBtn) return;
+
+      function render(){
+        const grouped = {};
+        for (const it of items) {
+          const key = it.pack + "|" + it.variant;
+          grouped[key] = (grouped[key] || 0) + it.qty;
+        }
+        const parts = [];
+        chipsEl.innerHTML = "";
+        Object.entries(grouped).forEach(([key, qty]) => {
+          const [pack, variant] = key.split("|");
+          parts.push(pack + " " + variant + " x" + qty);
+          const chip = document.createElement("span");
+          chip.textContent = pack + " · " + variant + " ×" + qty;
+          chip.style.cssText = "padding:4px 8px;border-radius:999px;background:#f7e6ee;color:#7d294a;font-size:0.75rem;font-weight:600";
+          chipsEl.appendChild(chip);
+        });
+        const summary = parts.join(", ");
+        sumEl.value = summary;
+        const target = document.querySelector("input[name*=item i], input[id*=item i], input[id*=varian i], textarea[id*=catatan i], textarea[id*=note i]");
+        if (target && summary) target.value = summary;
+      }
+
+      addBtn.addEventListener("click", () => {
+        const qty = Math.max(1, parseInt(qtyEl.value || "1", 10));
+        items.push({ pack: packEl.value, variant: varEl.value, qty });
+        qtyEl.value = "1";
+        render();
+      });
+
+      clrBtn.addEventListener("click", () => {
+        items.length = 0;
+        render();
+      });
+    })();
+    </script>
+  
 </body>
 </html>
