@@ -985,67 +985,13 @@
     </script>
   
 
-<!-- cibel-row-clone-helper -->
-<script>
-(function(){
-  function enhanceRows(){
-    const rows = document.querySelectorAll("table tr");
-    rows.forEach((tr) => {
-      const nameInput = tr.querySelector("input[type="text"]");
-      const actionCell = tr.lastElementChild;
-      if (!nameInput || !actionCell || actionCell.querySelector(".cqb-dup-btn")) return;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = "+ Item";
-      btn.className = "cqb-dup-btn";
-      btn.title = "Tambah item lain untuk nama pemesan yang sama";
-      btn.style.cssText = "margin-left:6px;padding:4px 8px;border-radius:8px;border:1px solid #e3cad4;background:#faf4f6;color:#9f3b60;font-size:0.75rem;font-weight:700;cursor:pointer";
-      btn.addEventListener("click", () => {
-        const addRowBtn = [...document.querySelectorAll("button")].find(b => /tambah baris/i.test(b.textContent || ""));
-        const prevName = nameInput.value;
-        const tbody = tr.parentElement;
-        if (addRowBtn) {
-          addRowBtn.click();
-          setTimeout(() => {
-            const allRows = [...tbody.querySelectorAll("tr")];
-            const idx = allRows.indexOf(tr);
-            const nextRow = allRows[idx + 1];
-            if (nextRow) {
-              const nextName = nextRow.querySelector("input[type="text"]");
-              const nextQty = nextRow.querySelector("input[type="number"]");
-              if (nextName && prevName) {
-                nextName.value = prevName;
-                nextName.dispatchEvent(new Event("input", { bubbles: true }));
-                nextName.dispatchEvent(new Event("change", { bubbles: true }));
-              }
-              if (nextQty && (!nextQty.value || nextQty.value === "0")) {
-                nextQty.value = "1";
-                nextQty.dispatchEvent(new Event("input", { bubbles: true }));
-                nextQty.dispatchEvent(new Event("change", { bubbles: true }));
-              }
-              enhanceRows();
-            }
-          }, 40);
-        }
-      });
-      actionCell.appendChild(btn);
-    });
-  }
-  const obs = new MutationObserver(() => enhanceRows());
-  window.addEventListener("DOMContentLoaded", () => {
-    enhanceRows();
-    obs.observe(document.body, { childList: true, subtree: true });
-  });
-  setTimeout(enhanceRows, 500);
-})();
-</script>
 
-<!-- cibel-fast-matrix -->
+<!-- cibel-fast-matrix-v3 -->
 <div id="cibelFastMatrix" style="margin:10px 0 14px;padding:12px 14px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb">
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
     <div>
       <strong style="font-size:0.9rem;color:#2b1b22">Input Cepat 1 Pembeli (Multi-Rasa)</strong>
-      <div style="font-size:0.75rem;color:#7c5d6a">Isi nama &amp; qty per rasa, lalu klik Isi ke Tabel (otomatis bikin baris &amp; isi Qty).</div>
+      <div style="font-size:0.75rem;color:#7c5d6a">Isi nama &amp; qty per rasa, lalu klik Isi ke Tabel.</div>
     </div>
     <button type="button" id="cfmFillBtn" style="padding:7px 12px;border-radius:10px;border:0;background:#b84a72;color:#fff;font-weight:700;font-size:0.8rem;cursor:pointer">Isi ke Tabel</button>
   </div>
@@ -1067,95 +1013,112 @@
 <script>
 (function(){
   const VARIANTS = ["Ati","Ayam","Jando","Usus","Keju Lumer","Gajih","Mix Jando+Ayam","Mix"];
-  function mount(){
+  function fire(el, ev){
+    if (el) el.dispatchEvent(new Event(ev, { bubbles: true }));
+  }
+  function mountMatrix(){
     const wrap = document.getElementById("cibelFastMatrix");
     const grid = document.getElementById("cfmVariants");
     const btn = document.getElementById("cfmFillBtn");
-    if (!wrap || !grid || !btn || grid.dataset.ready) return;
-    grid.dataset.ready = "1";
+    if (!wrap || !grid || !btn) return;
 
-    grid.innerHTML = VARIANTS.map(v => `
-      <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border:1px solid #ead8df;border-radius:8px;background:#fff;font-size:0.78rem">
-        <span>${v}</span>
-        <input type="number" min="0" value="0" data-var="${v}" class="cfm-qty" style="width:48px;padding:3px 5px;border:1px solid #dcc4ce;border-radius:6px;text-align:center" />
-      </label>
-    `).join("");
-
-    const tableEl = document.querySelector("table");
-    const heading = [...document.querySelectorAll("h1,h2,h3,h4,div,strong,span")].find(
-      el => /Form Pesanan Harian/i.test((el.textContent || "").trim()) && el.children.length === 0
-    );
-    const targetCard = tableEl?.closest(".card, .panel, section, [class*='card'], [class*='box']") || heading?.closest(".card, .panel, section") || tableEl?.parentElement;
-    if (targetCard && targetCard.parentElement && wrap.parentElement !== targetCard.parentElement) {
-      targetCard.parentElement.insertBefore(wrap, targetCard);
-    } else if (heading && heading.parentElement && wrap.nextSibling !== heading.nextSibling) {
-      heading.parentElement.insertBefore(wrap, heading.nextSibling);
+    if (!grid.dataset.ready) {
+      grid.dataset.ready = "1";
+      grid.innerHTML = VARIANTS.map(function(v){
+        return '<label style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border:1px solid #ead8df;border-radius:8px;background:#fff;font-size:0.78rem">' +
+          '<span>' + v + '</span>' +
+          '<input type="number" min="0" value="0" data-var="' + v + '" class="cfm-qty" style="width:48px;padding:3px 5px;border:1px solid #dcc4ce;border-radius:6px;text-align:center" />' +
+        '</label>';
+      }).join("");
     }
-    wrap.style.display = "block";
-    wrap.style.visibility = "visible";
-    wrap.style.opacity = "1";
 
-    btn.addEventListener("click", () => {
-      const name = (document.getElementById("cfmName")?.value || "").trim();
-      const edge = document.getElementById("cfmEdge")?.value || "Pedas";
-      const packHint = document.getElementById("cfmPackMatch")?.value || "";
-      const entries = [...grid.querySelectorAll(".cfm-qty")]
-        .map(inp => ({ v: inp.dataset.var, q: parseInt(inp.value || "0", 10) }))
-        .filter(x => x.q > 0);
-      if (!name || !entries.length) return;
+    const table = document.querySelector("table");
+    const card = table ? table.closest(".card, .panel, section, div") : null;
+    if (card && card.parentElement && wrap.parentElement !== card.parentElement) {
+      card.parentElement.insertBefore(wrap, card);
+    }
 
-      const addRowBtn = [...document.querySelectorAll("button")].find(b => /tambah baris/i.test(b.textContent || ""));
-      const tbody = document.querySelector("table tbody");
-      if (!tbody) return;
+    if (!btn.dataset.bound) {
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", function(){
+        const nameEl = document.getElementById("cfmName");
+        const edgeEl = document.getElementById("cfmEdge");
+        const packEl = document.getElementById("cfmPackMatch");
+        const name = nameEl ? nameEl.value.trim() : "";
+        const edge = edgeEl ? edgeEl.value : "Pedas";
+        const packHint = packEl ? packEl.value : "";
 
-      const ensureRows = (needed) => new Promise(resolve => {
-        const step = () => {
-          const emptyRows = [...tbody.querySelectorAll("tr")].filter(tr => {
-            const n = tr.querySelector("input[type="text"]");
-            const q = tr.querySelector("input[type="number"]");
-            return n && !n.value.trim() && (!q || !parseInt(q.value || "0", 10));
-          });
-          if (emptyRows.length >= needed || !addRowBtn) return resolve(emptyRows);
-          addRowBtn.click();
-          setTimeout(step, 35);
-        };
-        step();
-      });
+        const entries = Array.from(grid.querySelectorAll(".cfm-qty"))
+          .map(function(inp){ return { v: inp.dataset.var, q: parseInt(inp.value || "0", 10) }; })
+          .filter(function(x){ return x.q > 0; });
+        if (!name || !entries.length) return;
 
-      ensureRows(entries.length).then(rows => {
-        entries.forEach((ent, i) => {
-          const tr = rows[i];
-          if (!tr) return;
-          const nameInp = tr.querySelector("input[type="text"]");
-          const qtyInp = tr.querySelector("input[type="number"]");
-          const selects = [...tr.querySelectorAll("select")];
-          if (nameInp) { nameInp.value = name; nameInp.dispatchEvent(new Event("input", { bubbles: true })); }
-          selects.forEach(sel => {
-            const opts = [...sel.options];
-            const varMatch = opts.find(o => o.textContent.trim().toLowerCase() === ent.v.toLowerCase());
-            if (varMatch) { sel.value = varMatch.value; sel.dispatchEvent(new Event("change", { bubbles: true })); }
-            if (packHint) {
-              const pMatch = opts.find(o => o.textContent.toLowerCase().includes(packHint));
-              if (pMatch) { sel.value = pMatch.value; sel.dispatchEvent(new Event("change", { bubbles: true })); }
-            }
-            const eMatch = opts.find(o => o.textContent.trim().toLowerCase() === edge.toLowerCase());
-            if (eMatch && sel !== selects[1]) { sel.value = eMatch.value; sel.dispatchEvent(new Event("change", { bubbles: true })); }
-          });
-          if (qtyInp) {
-            qtyInp.value = String(ent.q);
-            qtyInp.dispatchEvent(new Event("input", { bubbles: true }));
-            qtyInp.dispatchEvent(new Event("change", { bubbles: true }));
-          }
+        const addRowBtn = Array.from(document.querySelectorAll("button")).find(function(b){
+          return /tambah baris/i.test(b.textContent || "");
         });
-        grid.querySelectorAll(".cfm-qty").forEach(inp => inp.value = "0");
+        const tbody = document.querySelector("table tbody");
+        if (!tbody) return;
+
+        function ensureRows(needed){
+          return new Promise(function(resolve){
+            let guard = 0;
+            function step(){
+              const emptyRows = Array.from(tbody.querySelectorAll("tr")).filter(function(tr){
+                const n = tr.querySelector('input[type="text"]');
+                const q = tr.querySelector('input[type="number"]');
+                return n && !n.value.trim() && (!q || !parseInt(q.value || "0", 10));
+              });
+              if (emptyRows.length >= needed || !addRowBtn || guard++ > 40) return resolve(emptyRows);
+              addRowBtn.click();
+              setTimeout(step, 40);
+            }
+            step();
+          });
+        }
+
+        ensureRows(entries.length).then(function(rows){
+          entries.forEach(function(ent, i){
+            const tr = rows[i];
+            if (!tr) return;
+            const nameInp = tr.querySelector('input[type="text"]');
+            const qtyInp = tr.querySelector('input[type="number"]');
+            const selects = Array.from(tr.querySelectorAll("select"));
+            if (nameInp) { nameInp.value = name; fire(nameInp, "input"); fire(nameInp, "change"); }
+            selects.forEach(function(sel, idx){
+              const opts = Array.from(sel.options);
+              if (packHint && idx === 0) {
+                const pMatch = opts.find(function(o){ return o.textContent.toLowerCase().indexOf(packHint) !== -1; });
+                if (pMatch) { sel.value = pMatch.value; fire(sel, "change"); }
+              }
+              const varMatch = opts.find(function(o){ return o.textContent.trim().toLowerCase() === ent.v.toLowerCase(); });
+              if (varMatch) { sel.value = varMatch.value; fire(sel, "change"); }
+              const eMatch = opts.find(function(o){ return o.textContent.trim().toLowerCase() === edge.toLowerCase(); });
+              if (eMatch && idx === selects.length - 1) { sel.value = eMatch.value; fire(sel, "change"); }
+            });
+            if (qtyInp) { qtyInp.value = String(ent.q); fire(qtyInp, "input"); fire(qtyInp, "change"); }
+          });
+          grid.querySelectorAll(".cfm-qty").forEach(function(inp){ inp.value = "0"; });
+        });
       });
-    });
+    }
   }
-  window.addEventListener("DOMContentLoaded", () => setTimeout(mount, 400));
-  const _cfmObs = new MutationObserver(() => { if (!document.getElementById("cibelFastMatrix")?.dataset.mounted) mount(); });
-  _cfmObs.observe(document.body || document.documentElement, { childList: true, subtree: true });
-  setTimeout(() => { const w = document.getElementById("cibelFastMatrix"); if (w) w.dataset.mounted = "1"; }, 1200);
+
+  function init(){
+    mountMatrix();
+    const root = document.body || document.documentElement;
+    if (!root) return;
+    const obs = new MutationObserver(function(){ mountMatrix(); });
+    obs.observe(root, { childList: true, subtree: true });
+    setTimeout(function(){ obs.disconnect(); }, 8000);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
 </script>
+
 </body>
 </html>
