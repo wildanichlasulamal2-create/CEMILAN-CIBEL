@@ -993,10 +993,13 @@
 
 
 
-<!-- cibel-plus-btn-v2 -->
+
+<!-- cibel-plus-btn-v3 -->
 <script>
 (function(){
   let timer = null;
+  let postSaveTimers = [];
+
   function fire(el, ev){ if (el) el.dispatchEvent(new Event(ev, { bubbles: true })); }
 
   function attachPlusOnly(){
@@ -1034,6 +1037,7 @@
           if (q) { q.value = srcQty; fire(q, "input"); fire(q, "change"); }
           const rasaSel = dstSels[1] || dstSels[0];
           if (rasaSel) rasaSel.focus();
+          schedule(120);
         };
 
         const emptyNext = allRows.slice(idx + 1).find(r => {
@@ -1052,7 +1056,7 @@
               return n && !n.value.trim();
             });
             if (after) fill(after);
-          }, 80);
+          }, 90);
         }
       });
 
@@ -1060,15 +1064,35 @@
     });
   }
 
-  function schedule(){ clearTimeout(timer); timer = setTimeout(attachPlusOnly, 250); }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(attachPlusOnly, 300));
-  } else {
-    setTimeout(attachPlusOnly, 300);
+  function schedule(delay){
+    clearTimeout(timer);
+    timer = setTimeout(attachPlusOnly, typeof delay === "number" ? delay : 200);
   }
+
+  function burstAfterSave(){
+    postSaveTimers.forEach(id => clearTimeout(id));
+    postSaveTimers = [150, 450, 900, 1600, 2800].map(ms => setTimeout(attachPlusOnly, ms));
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => burstAfterSave());
+  } else {
+    burstAfterSave();
+  }
+
   document.addEventListener("click", (e) => {
-    if (e.target && /tambah baris/i.test(e.target.textContent || "")) schedule();
-  });
+    const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    const txt = (btn?.textContent || e.target?.textContent || "").trim();
+    if (/tambah baris|kosongkan form|hapus/i.test(txt)) {
+      schedule(120);
+      setTimeout(attachPlusOnly, 350);
+    } else if (/simpan|save/i.test(txt)) {
+      burstAfterSave();
+    }
+  }, true);
+
+  window.addEventListener("hashchange", burstAfterSave);
+  window.addEventListener("focus", () => schedule(200));
 })();
 </script>
 
