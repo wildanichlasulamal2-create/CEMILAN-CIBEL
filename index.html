@@ -1230,5 +1230,32 @@
 })();
 </script>
 <!-- /cibel-rekap-range-v1 -->
+<script>
+// cibel-rekap-mount-fix
+(function(){
+  function mount(){
+    const sec = document.getElementById("cibelRekapSection");
+    if (!sec) return;
+    const candidates = Array.from(document.querySelectorAll('[id*="rekap" i], [id*="view" i], [class*="view" i]'))
+      .filter(el => el !== sec && !sec.contains(el) && el.offsetParent !== null);
+    const host = candidates.find(el => /rekap/i.test(el.id + " " + el.className))
+      || document.querySelector("main")
+      || document.body;
+    if (host && host !== sec && !sec.contains(host) && sec.parentElement !== host) {
+      host.appendChild(sec);
+    }
+    sec.style.display = "block";
+    sec.style.visibility = "visible";
+    sec.style.opacity = "1";
+  }
+  const obs = new MutationObserver(() => mount());
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(mount, 300));
+  } else {
+    setTimeout(mount, 300);
+  }
+})();
+</script>
 </body>
 </html>
