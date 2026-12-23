@@ -987,5 +987,151 @@
 
 
 
+
+<!-- cibel-inline-v2 -->
+<script>
+(function(){
+  const VARIANTS = ["Ati","Ayam","Jando","Usus","Keju Lumer","Gajih","Mix Jando+Ayam","Mix"];
+  function fire(el, ev){ if (el) el.dispatchEvent(new Event(ev, { bubbles: true })); }
+
+  function renderChips(tbody){
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+    const byName = new Map();
+    rows.forEach((tr) => {
+      const nameInp = tr.querySelector('input[type="text"]');
+      const qtyInp = tr.querySelector('input[type="number"]');
+      const selects = Array.from(tr.querySelectorAll("select"));
+      if (!nameInp) return;
+      const name = (nameInp.value || "").trim();
+      const qty = parseInt(qtyInp?.value || "0", 10) || 0;
+      const rasa = selects.length >= 2 ? (selects[1].options[selects[1].selectedIndex]?.textContent || "").trim() : "";
+      if (name && qty > 0) {
+        if (!byName.has(name)) byName.set(name, []);
+        byName.get(name).push((rasa || "Item") + " ×" + qty);
+      }
+    });
+
+    const seen = new Set();
+    rows.forEach((tr) => {
+      const nameInp = tr.querySelector('input[type="text"]');
+      if (!nameInp) return;
+      const name = (nameInp.value || "").trim();
+      let badge = tr.querySelector(".cibel-name-chips");
+      if (!badge) {
+        badge = document.createElement("div");
+        badge.className = "cibel-name-chips";
+        badge.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;margin-top:4px";
+        nameInp.insertAdjacentElement("afterend", badge);
+      }
+      if (name && !seen.has(name) && byName.has(name)) {
+        seen.add(name);
+        badge.innerHTML = byName.get(name).map(t =>
+          '<span style="padding:2px 6px;border-radius:999px;background:#f7e6ee;color:#7d294a;font-size:0.7rem;font-weight:600">' + t + '</span>'
+        ).join("");
+      } else {
+        badge.innerHTML = "";
+      }
+    });
+  }
+
+  function enhance(){
+    const tbody = document.querySelector("table tbody");
+    if (!tbody) return;
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+
+    rows.forEach((tr) => {
+      const nameInp = tr.querySelector('input[type="text"]');
+      const actionCell = tr.lastElementChild;
+      if (!nameInp || !actionCell || actionCell.querySelector(".cibel-inline-ctrl")) return;
+
+      const box = document.createElement("div");
+      box.className = "cibel-inline-ctrl";
+      box.style.cssText = "display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:middle";
+
+      const sel = document.createElement("select");
+      sel.style.cssText = "padding:3px 6px;border-radius:6px;border:1px solid #dfc8d2;font-size:0.74rem;background:#fff;max-width:96px";
+      sel.innerHTML = VARIANTS.map(v => '<option value="' + v + '">' + v + '</option>').join("");
+
+      const qty = document.createElement("input");
+      qty.type = "number";
+      qty.min = "1";
+      qty.value = "1";
+      qty.style.cssText = "width:42px;padding:3px 4px;border-radius:6px;border:1px solid #dfc8d2;font-size:0.74rem;text-align:center";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "+ Rasa";
+      btn.style.cssText = "padding:3px 7px;border-radius:6px;border:0;background:#1ea672;color:#fff;font-weight:700;font-size:0.74rem;cursor:pointer";
+
+      btn.addEventListener("click", () => {
+        const cust = (nameInp.value || "").trim();
+        if (!cust) { nameInp.focus(); return; }
+        const addRowBtn = Array.from(document.querySelectorAll("button")).find(b => /tambah baris/i.test(b.textContent || ""));
+        const allRows = Array.from(tbody.querySelectorAll("tr"));
+        const idx = allRows.indexOf(tr);
+        const targetRasa = sel.value;
+        const targetQty = String(Math.max(1, parseInt(qty.value || "1", 10)));
+
+        const fillRow = (target) => {
+          const n = target.querySelector('input[type="text"]');
+          const q = target.querySelector('input[type="number"]');
+          const selects = Array.from(target.querySelectorAll("select"));
+          const srcSelects = Array.from(tr.querySelectorAll("select"));
+          if (n) { n.value = cust; fire(n, "input"); fire(n, "change"); }
+          if (srcSelects[0] && selects[0]) { selects[0].value = srcSelects[0].value; fire(selects[0], "change"); }
+          if (selects[1]) {
+            const match = Array.from(selects[1].options).find(o => o.textContent.trim().toLowerCase() === targetRasa.toLowerCase());
+            if (match) { selects[1].value = match.value; fire(selects[1], "change"); }
+          }
+          if (srcSelects.length > 2 && selects.length > 2) {
+            const lastSrc = srcSelects[srcSelects.length - 1];
+            const lastDst = selects[selects.length - 1];
+            lastDst.value = lastSrc.value;
+            fire(lastDst, "change");
+          }
+          if (q) { q.value = targetQty; fire(q, "input"); fire(q, "change"); }
+          renderChips(tbody);
+        };
+
+        const emptyNext = allRows.slice(idx + 1).find(r => {
+          const n = r.querySelector('input[type="text"]');
+          const q = r.querySelector('input[type="number"]');
+          return n && !n.value.trim() && (!q || !(parseInt(q.value || "0", 10) > 0));
+        });
+
+        if (emptyNext) {
+          fillRow(emptyNext);
+        } else if (addRowBtn) {
+          addRowBtn.click();
+          setTimeout(() => {
+            const after = Array.from(tbody.querySelectorAll("tr")).slice(idx + 1).find(r => {
+              const n = r.querySelector('input[type="text"]');
+              return n && !n.value.trim();
+            });
+            if (after) fillRow(after);
+          }, 60);
+        }
+      });
+
+      box.appendChild(sel);
+      box.appendChild(qty);
+      box.appendChild(btn);
+      actionCell.appendChild(box);
+    });
+
+    renderChips(tbody);
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    enhance();
+    const root = document.body || document.documentElement;
+    if (root) {
+      new MutationObserver(() => enhance()).observe(root, { childList: true, subtree: true });
+    }
+  });
+  setTimeout(enhance, 500);
+})();
+</script>
+
 </body>
 </html>
