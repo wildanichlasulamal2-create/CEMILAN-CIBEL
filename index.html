@@ -1189,29 +1189,44 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
   }
 
   function isRekapTabActive(){
-    const title = (document.body.innerText || "");
     const pemesanTbl = getPemesanTable();
     const visiblePemesan = !!(pemesanTbl && pemesanTbl.offsetParent !== null);
     const hasRekapHeading = Array.from(document.querySelectorAll("h1,h2,h3,div")).some(el => {
       const t = (el.textContent || "").trim();
       return /^Rekap Penjualan$/i.test(t) && el.offsetParent !== null;
     });
-    return visiblePemesan || (hasRekapHeading && !/GRAFIK TREN OMZET/i.test(title));
+    return visiblePemesan || (hasRekapHeading && !/GRAFIK TREN OMZET/i.test(document.body.innerText || ""));
   }
 
-  function mountToRekapView(){
+  function hideLegacyRekapCards(){
+    const tbl = getPemesanTable();
+    const pemesanCard = tbl?.closest("section, .card, .panel, div[style*='border']");
+    if (pemesanCard && !pemesanCard.contains(document.getElementById("cibelRekapSection"))){
+      pemesanCard.style.display = "none";
+    }
+    document.querySelectorAll("div, section").forEach(el => {
+      if (el.closest("#cibelRekapSection") || el.contains(document.getElementById("cibelRekapSection"))) return;
+      const t = (el.textContent || "").trim();
+      if (/^(CIRENG ISI 3|CIRENG ISI 5|CILOK)\s*\(HARI INI\)/i.test(t) && t.length < 90){
+        const card = el.closest("div[style*='border'], section, .card") || el;
+        card.style.display = "none";
+      }
+    });
+  }
+
+  function mountAndReplace(){
     const sec = document.getElementById("cibelRekapSection");
     if (!sec) return false;
-    const active = isRekapTabActive();
-    if (!active){
+    if (!isRekapTabActive()){
       sec.style.display = "none";
       return false;
     }
     const tbl = getPemesanTable();
-    const card = tbl?.closest("section, .card, .panel") || tbl?.parentElement;
-    if (card && card.parentElement && card.nextElementSibling !== sec){
-      card.insertAdjacentElement("afterend", sec);
+    const pemesanCard = tbl?.closest("section, .card, .panel, div[style*='border']");
+    if (pemesanCard && pemesanCard.parentElement && pemesanCard.nextElementSibling !== sec){
+      pemesanCard.insertAdjacentElement("afterend", sec);
     }
+    hideLegacyRekapCards();
     sec.style.display = "block";
     return true;
   }
@@ -1222,35 +1237,6 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     if (m) return m[0];
     const inp = Array.from(document.querySelectorAll('input[type="date"]')).find(i => i.id !== "crFrom" && i.id !== "crTo");
     return (inp && inp.value) ? inp.value : iso(new Date());
-  }
-
-  function collectFromStorage(){
-    const rows = [];
-    try {
-      for (let i = 0; i < localStorage.length; i++){
-        const k = localStorage.key(i) || "";
-        if (!/cibel|order|po|sale|rekap/i.test(k)) continue;
-        const raw = localStorage.getItem(k);
-        if (!raw || raw.length > 500000) continue;
-        const parsed = JSON.parse(raw);
-        const arr = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === "object" ? Object.values(parsed) : []);
-        arr.forEach(o => {
-          if (!o || typeof o !== "object") return;
-          const dt = String(o.date || o.tanggal || o.tgl || "").slice(0, 10);
-          const items = Array.isArray(o.items) ? o.items : (Array.isArray(o.details) ? o.details : [o]);
-          items.forEach(it => {
-            const qty = Number(it.qty ?? it.jumlah ?? it.pack ?? it.totalItem ?? 0) || 0;
-            const omset = parseRp(it.subtotal ?? it.total ?? it.omset ?? (it.price && qty ? it.price * qty : 0));
-            if (qty <= 0 && omset <= 0) return;
-            const paket = String(it.paket || it.category || o.paket || "Pesanan").trim();
-            const rasa = String(it.rasa || it.variant || it.flavor || it.nama || o.customer || "Varian").trim();
-            const hpp = it.hpp != null ? parseRp(it.hpp) : omset * DEFAULT_HPP_RATIO;
-            rows.push({ date: dt, paket, rasa, qty: qty || 1, omset, hpp });
-          });
-        });
-      }
-    } catch (_) {}
-    return rows;
   }
 
   function collectFromPemesan(fromStr, toStr){
@@ -1275,22 +1261,19 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
   }
 
   function render(){
-    if (!mountToRekapView()) return;
+    if (!mountAndReplace()) return;
     const tbody = document.getElementById("crBody");
     const status = document.getElementById("crStatus");
     if (!tbody) return;
     const fromStr = document.getElementById("crFrom")?.value || "";
     const toStr = document.getElementById("crTo")?.value || "";
 
-    const globalOrders = Array.isArray(window.__CIBEL_ORDERS__) && window.__CIBEL_ORDERS__.length
-      ? window.__CIBEL_ORDERS__
-      : collectFromStorage();
-
+    const globalOrders = Array.isArray(window.__CIBEL_ORDERS__) ? window.__CIBEL_ORDERS__ : [];
     let rows = globalOrders.length
       ? globalOrders.filter(r => (!fromStr || !r.date || r.date >= fromStr) && (!toStr || !r.date || r.date <= toStr))
       : collectFromPemesan(fromStr, toStr);
 
-    const srcName = globalOrders.length ? "data tersimpan" : "Rekap per Pemesan";
+    const srcName = globalOrders.length ? "Firestore orders" : "Rekap per Pemesan (fallback)";
     if (status) status.textContent = "Sumber: " + srcName + " • " + (fromStr || "-") + " s/d " + (toStr || "-");
 
     if (!rows.length){
@@ -1349,7 +1332,7 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     });
     window.addEventListener("cibel:orders-updated", render);
     document.addEventListener("click", () => setTimeout(render, 120));
-    setInterval(mountToRekapView, 800);
+    setInterval(mountAndReplace, 800);
     render();
   }
 
