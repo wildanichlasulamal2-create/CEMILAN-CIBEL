@@ -992,112 +992,80 @@
 
 
 
-<!-- cibel-plus-btn-v1 -->
+
+<!-- cibel-plus-btn-v2 -->
 <script>
 (function(){
-  const VARIANTS = ["Ati","Ayam","Jando","Usus","Keju Lumer","Gajih","Mix Jando+Ayam","Mix"];
   let timer = null;
-
   function fire(el, ev){ if (el) el.dispatchEvent(new Event(ev, { bubbles: true })); }
 
-  function attachControls(){
+  function attachPlusOnly(){
     const tbody = document.querySelector("table tbody");
     if (!tbody) return;
 
     Array.from(tbody.querySelectorAll("tr")).forEach((tr, idx) => {
       const nameInp = tr.querySelector('input[type="text"]');
       const actionCell = tr.lastElementChild;
-      if (!nameInp || !actionCell) return;
+      if (!nameInp || !actionCell || actionCell.querySelector(".cibel-plus-only")) return;
 
-      let ctrl = actionCell.querySelector(".cibel-plus-ctrl");
-      if (!ctrl) {
-        ctrl = document.createElement("span");
-        ctrl.className = "cibel-plus-ctrl";
-        ctrl.style.cssText = "display:inline-flex;align-items:center;gap:4px;margin-left:6px;white-space:nowrap";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cibel-plus-only";
+      btn.textContent = "+";
+      btn.title = "Tambah baris rasa lain untuk nama yang sama";
+      btn.style.cssText = "margin-left:6px;width:28px;height:28px;border-radius:6px;border:0;background:#1ea672;color:#fff;font-weight:700;font-size:0.95rem;line-height:1;cursor:pointer;vertical-align:middle";
 
-        const sel = document.createElement("select");
-        sel.className = "cibel-plus-rasa";
-        sel.style.cssText = "padding:3px 6px;border-radius:6px;border:1px solid #dfc8d2;font-size:0.75rem;background:#fff";
-        sel.innerHTML = VARIANTS.map(v => '<option value="' + v + '">' + v + '</option>').join("");
+      btn.addEventListener("click", () => {
+        const cust = (nameInp.value || "").trim();
+        if (!cust) { nameInp.focus(); return; }
+        const allRows = Array.from(tbody.querySelectorAll("tr"));
+        const addRowBtn = Array.from(document.querySelectorAll("button")).find(b => /tambah baris/i.test(b.textContent || ""));
+        const srcSels = Array.from(tr.querySelectorAll("select"));
+        const srcQty = tr.querySelector('input[type="number"]')?.value || "1";
 
-        const qty = document.createElement("input");
-        qty.type = "number";
-        qty.min = "1";
-        qty.value = "1";
-        qty.className = "cibel-plus-qty";
-        qty.style.cssText = "width:42px;padding:3px 4px;border-radius:6px;border:1px solid #dfc8d2;font-size:0.75rem;text-align:center";
-
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = "+";
-        btn.title = "Tambah rasa lain untuk pembeli yang sama";
-        btn.style.cssText = "width:26px;height:26px;border-radius:6px;border:0;background:#1ea672;color:#fff;font-weight:700;font-size:0.9rem;line-height:1;cursor:pointer";
-
-        btn.addEventListener("click", () => {
-          const cust = (nameInp.value || "").trim();
-          if (!cust) { nameInp.focus(); return; }
-          const allRows = Array.from(tbody.querySelectorAll("tr"));
-          const addRowBtn = Array.from(document.querySelectorAll("button")).find(b => /tambah baris/i.test(b.textContent || ""));
-          const targetRasa = sel.value;
-          const targetQty = String(Math.max(1, parseInt(qty.value || "1", 10)));
-
-          const fillRow = (target) => {
-            const n = target.querySelector('input[type="text"]');
-            const q = target.querySelector('input[type="number"]');
-            const sels = Array.from(target.querySelectorAll("select"));
-            const srcSels = Array.from(tr.querySelectorAll("select"));
-            if (n) { n.value = cust; fire(n, "input"); fire(n, "change"); }
-            if (srcSels[0] && sels[0]) { sels[0].value = srcSels[0].value; fire(sels[0], "change"); }
-            if (sels[1]) {
-              const m = Array.from(sels[1].options).find(o => o.textContent.trim().toLowerCase() === targetRasa.toLowerCase());
-              if (m) { sels[1].value = m.value; fire(sels[1], "change"); }
-            }
-            if (srcSels.length > 2 && sels.length > 2) {
-              sels[sels.length - 1].value = srcSels[srcSels.length - 1].value;
-              fire(sels[sels.length - 1], "change");
-            }
-            if (q) { q.value = targetQty; fire(q, "input"); fire(q, "change"); }
-          };
-
-          const emptyNext = allRows.slice(idx + 1).find(r => {
-            const n = r.querySelector('input[type="text"]');
-            const q = r.querySelector('input[type="number"]');
-            return n && !n.value.trim() && (!q || !(parseInt(q.value || "0", 10) > 0));
+        const fill = (target) => {
+          const n = target.querySelector('input[type="text"]');
+          const q = target.querySelector('input[type="number"]');
+          const dstSels = Array.from(target.querySelectorAll("select"));
+          if (n) { n.value = cust; fire(n, "input"); fire(n, "change"); }
+          dstSels.forEach((sel, i) => {
+            if (srcSels[i]) { sel.value = srcSels[i].value; fire(sel, "change"); }
           });
+          if (q) { q.value = srcQty; fire(q, "input"); fire(q, "change"); }
+          const rasaSel = dstSels[1] || dstSels[0];
+          if (rasaSel) rasaSel.focus();
+        };
 
-          if (emptyNext) {
-            fillRow(emptyNext);
-          } else if (addRowBtn) {
-            addRowBtn.click();
-            setTimeout(() => {
-              const after = Array.from(tbody.querySelectorAll("tr")).slice(idx + 1).find(r => {
-                const n = r.querySelector('input[type="text"]');
-                return n && !n.value.trim();
-              });
-              if (after) fillRow(after);
-            }, 80);
-          }
+        const emptyNext = allRows.slice(idx + 1).find(r => {
+          const n = r.querySelector('input[type="text"]');
+          const q = r.querySelector('input[type="number"]');
+          return n && !n.value.trim() && (!q || !(parseInt(q.value || "0", 10) > 0));
         });
 
-        ctrl.appendChild(sel);
-        ctrl.appendChild(qty);
-        ctrl.appendChild(btn);
-        actionCell.appendChild(ctrl);
-      }
+        if (emptyNext) {
+          fill(emptyNext);
+        } else if (addRowBtn) {
+          addRowBtn.click();
+          setTimeout(() => {
+            const after = Array.from(tbody.querySelectorAll("tr")).slice(idx + 1).find(r => {
+              const n = r.querySelector('input[type="text"]');
+              return n && !n.value.trim();
+            });
+            if (after) fill(after);
+          }, 80);
+        }
+      });
+
+      actionCell.appendChild(btn);
     });
   }
 
-  function schedule(){
-    clearTimeout(timer);
-    timer = setTimeout(attachControls, 250);
-  }
-
+  function schedule(){ clearTimeout(timer); timer = setTimeout(attachPlusOnly, 250); }
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(attachControls, 300));
+    document.addEventListener("DOMContentLoaded", () => setTimeout(attachPlusOnly, 300));
   } else {
-    setTimeout(attachControls, 300);
+    setTimeout(attachPlusOnly, 300);
   }
-  window.addEventListener("hashchange", schedule);
   document.addEventListener("click", (e) => {
     if (e.target && /tambah baris/i.test(e.target.textContent || "")) schedule();
   });
