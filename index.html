@@ -940,26 +940,8 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
 // cibel-firestore-bridge-end
 
       rekapCustomerBody.innerHTML = custRows.length
-        ? 
-    // __cibelCustFallback: sinkronkan rekap harian ke window bila belum ada data item
-    try {
-      if (!Array.isArray(window.__CIBEL_ORDERS__) || !window.__CIBEL_ORDERS__.length) {
-        const dt = (document.getElementById("rekapDateLabel")?.textContent || "").match(/\d{4}-\d{2}-\d{2}/)?.[0] || "";
-        const rows = (custRows || []).map(([name, v]) => ({
-          date: dt,
-          id: name,
-          customer: name,
-          paket: "Rekap Harian",
-          rasa: name,
-          qty: Number(v.qty || 0),
-          subtotal: Number(v.omset || 0),
-          hpp: Number(v.omset || 0) * 0.55
-        }));
-        window.__CIBEL_ORDERS__ = rows;
-        window.dispatchEvent(new CustomEvent("cibel:orders-updated", { detail: { date: dt, orders: rows } }));
-      }
-    } catch (_) {}
-    custRows.map(([name, v]) => `<tr><td>${name}</td><td>${v.orders}</td><td>${v.qty}</td><td>${rp(v.omzet)}</td></tr>`).join('')
+        ?
+custRows.map(([name, v]) => `<tr><td>${name}</td><td>${v.orders}</td><td>${v.qty}</td><td>${rp(v.omzet)}</td></tr>`).join('')
         : `<tr><td colspan="4" style="color:var(--muted)">Belum ada pesanan di tanggal ini.</td></tr>`;
 
       const { label, rows } = getFilteredTx();
