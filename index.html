@@ -1160,10 +1160,11 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
       </div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid #f1e5ea">
+      <button type="button" id="crShowBtn" style="padding:8px 16px;border:0;border-radius:6px;background:#b84a72;color:#fff;font-weight:600;font-size:0.88rem;cursor:pointer">Tampilkan</button>
       <button type="button" id="crPrintBtn" style="padding:8px 16px;border:0;border-radius:6px;background:#0f9d76;color:#fff;font-weight:600;font-size:0.88rem;cursor:pointer">Cetak</button>
       <button type="button" id="crBackBtn" style="padding:8px 16px;border:0;border-radius:6px;background:#e05260;color:#fff;font-weight:600;font-size:0.88rem;cursor:pointer">Kembali</button>
       <label style="display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:0.82rem;color:#6b5560;cursor:pointer">
-        <input type="checkbox" id="crAutoPrint" checked /> Buka dialog cetak otomatis
+        <input type="checkbox" id="crAutoPrint" /> Buka dialog cetak otomatis
       </label>
     </div>
   </div>
@@ -1375,9 +1376,11 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     if (t && !t.value) t.value = today;
 
     document.getElementById("crPrintBtn")?.addEventListener("click", () => {
-      renderReport(!!document.getElementById("crAutoPrint")?.checked);
+      renderReport(false);
     });
-    document.getElementById("crReprintBtn")?.addEventListener("click", () => window.print());
+    
+    document.getElementById("crShowBtn")?.addEventListener("click", () => renderReport(false));
+        document.getElementById("crReprintBtn")?.addEventListener("click", () => window.print());
     document.getElementById("crBackBtn")?.addEventListener("click", () => {
       const area = document.getElementById("cibelRekapPrintArea");
       if (area) area.style.display = "none";
