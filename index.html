@@ -941,7 +941,24 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
 
       rekapCustomerBody.innerHTML = custRows.length
         ?
-custRows.map(([name, v]) => `<tr><td>${name}</td><td>${v.orders}</td><td>${v.qty}</td><td>${rp(v.omzet)}</td></tr>`).join('')
+custRows.map(([name, v]) => `<tr><td>${name}</td><td>${v.orders}</td><td>${v.qty}</td><td>${rp(v.omzet)}</td></tr>`).join('');
+      // __cibelSyncCustRows
+      try {
+        const dt = (document.getElementById("rekapDateLabel")?.textContent || "").match(/\d{4}-\d{2}-\d{2}/)?.[0] || "";
+        const mapped = (custRows || []).map(([name, v]) => ({
+          date: dt,
+          id: `${dt}_${name}`,
+          customer: name,
+          paket: "REKAP HARIAN",
+          rasa: name,
+          qty: Number(v.qty || 0),
+          subtotal: Number(v.omset || 0),
+          hpp: Number(v.omset || 0) * 0.55
+        }));
+        if (typeof window.__cibelSetFirestoreOrders === "function") {
+          window.__cibelSetFirestoreOrders(mapped, dt);
+        }
+      } catch (_) {}
         : `<tr><td colspan="4" style="color:var(--muted)">Belum ada pesanan di tanggal ini.</td></tr>`;
 
       const { label, rows } = getFilteredTx();
@@ -1402,6 +1419,7 @@ custRows.map(([name, v]) => `<tr><td>${name}</td><td>${v.orders}</td><td>${v.qty
 <!-- /cibel-rekap-range-v1 -->
 
 <script>
+window.__CIBEL_ORDERS_BY_DATE__ = window.__CIBEL_ORDERS_BY_DATE__ || {};
 window.__cibelSetFirestoreOrders = function(docsOrOrders, defaultDate) {
   try {
     const list = Array.isArray(docsOrOrders) ? docsOrOrders : Object.values(docsOrOrders || {});
@@ -1420,11 +1438,23 @@ window.__cibelSetFirestoreOrders = function(docsOrOrders, defaultDate) {
         const paket = String(it.paket || it.category || o.paket || "PESANAN").trim();
         const rasa = String(it.rasa || it.variant || it.flavor || it.nama || o.customer || "Item").trim();
         const hpp = it.hpp != null ? Number(it.hpp) || 0 : omset * 0.55;
-        out.push({ id: o.id || `${i}_${j}`, date: dt, paket, rasa, qty: qty || 1, subtotal: omset, hpp });
+        out.push({ id: o.id || `${dt || "tgl"}_${i}_${j}`, date: dt, paket, rasa, qty: qty || 1, subtotal: omset, hpp });
       });
     });
-    window.__CIBEL_ORDERS__ = out;
-    window.dispatchEvent(new CustomEvent("cibel:orders-updated", { detail: { date: defaultDate || "", orders: out } }));
+
+    if (defaultDate) {
+      window.__CIBEL_ORDERS_BY_DATE__[defaultDate] = out;
+    } else {
+      out.forEach(r => {
+        const k = r.date || "_tanpa_tgl";
+        window.__CIBEL_ORDERS_BY_DATE__[k] = window.__CIBEL_ORDERS_BY_DATE__[k] || [];
+        window.__CIBEL_ORDERS_BY_DATE__[k].push(r);
+      });
+    }
+
+    const merged = Object.values(window.__CIBEL_ORDERS_BY_DATE__).flat();
+    window.__CIBEL_ORDERS__ = merged;
+    window.dispatchEvent(new CustomEvent("cibel:orders-updated", { detail: { date: defaultDate || "", orders: merged } }));
   } catch (_) {}
 };
 </script>
