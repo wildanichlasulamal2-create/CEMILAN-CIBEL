@@ -637,7 +637,7 @@
       loginBtn.disabled = true;
       try {
         const email = loginEmail.value.trim().toLowerCase();
-        if (!ALLOWED_EMAILS.includes(email)) throw new Error('Email ini tidak terdaftar.');
+        if (!ALLOWED_EMAILS.includes(email.toLowerCase())) throw new Error('Email ini tidak terdaftar.');
         await signInWithEmailAndPassword(auth, email, loginPassword.value);
         loginPassword.value = '';
       } catch (err) {
