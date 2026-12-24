@@ -167,6 +167,15 @@
     }
     /* login-custom-bg-end */
 
+  
+    @media print {
+      .sidebar, .topbar, .cal-strip, #rekapPrintControls,
+      #tab-rekap > .grid, #tab-rekap > .card:not(#cibelPrintReport),
+      .main-area > .card:first-of-type, .sync-badge, .menu-toggle { display: none !important; }
+      .main-area { padding: 0 !important; }
+      #cibelPrintReport { display: block !important; border: none !important; box-shadow: none !important; }
+    }
+    
   </style>
 </head>
 <body>
@@ -899,35 +908,6 @@
       rCilok.textContent = dayTx.filter(x => x.category === 'cilok').reduce((s, x) => s + x.qty, 0) + ' porsi';
 
       
-// cibel-firestore-bridge-start
-window.__cibelPublishOrders = function(d, o){ return __cibelPublishOrders(d, o); };
-function __cibelPublishOrders(dateStr, rawOrders) {
-  try {
-    const list = Array.isArray(rawOrders) ? rawOrders : Object.values(rawOrders || {});
-    const normalized = [];
-    list.forEach(o => {
-      if (!o || typeof o !== "object") return;
-      const dt = String(o.date || o.tanggal || o.tgl || dateStr || "").slice(0, 10);
-      const customer = String(o.customer || o.nama || o.pemesan || "").trim();
-      const items = Array.isArray(o.items) ? o.items : (Array.isArray(o.details) ? o.details : [o]);
-      items.forEach(it => {
-        const qty = Number(it.qty ?? it.jumlah ?? it.pack ?? it.totalItem ?? 0) || 0;
-        const price = Number(it.price ?? it.harga ?? 0) || 0;
-        const omset = Number(it.subtotal ?? it.total ?? it.omset ?? (price && qty ? price * qty : o.omset ?? o.total ?? 0)) || 0;
-        if (qty <= 0 && omset <= 0) return;
-        const paket = String(it.paket || it.category || o.paket || "Pesanan").trim();
-        const rasa = String(it.rasa || it.variant || it.flavor || it.nama || customer || "Varian").trim();
-        const hpp = it.hpp != null ? Number(it.hpp) || 0 : omset * 0.55;
-        normalized.push({ date: dt, customer, paket, rasa, qty: qty || 1, omset, hpp });
-      });
-    });
-    window.__CIBEL_ORDERS__ = normalized;
-    window.__CIBEL_ACTIVE_DATE__ = String(dateStr || "").slice(0, 10);
-    window.dispatchEvent(new CustomEvent("cibel:orders-updated", { detail: { date: window.__CIBEL_ACTIVE_DATE__, orders: normalized } }));
-  } catch (_) {}
-}
-// cibel-firestore-bridge-end
-
 const byCust = {};
       dayTx.filter(x => x.type === 'sale').forEach(x => {
         const k = x.customer || 'Tanpa Nama';
@@ -935,31 +915,9 @@ const byCust = {};
         byCust[k].orders++; byCust[k].qty += Number(x.qty || 0); byCust[k].omzet += Number(x.omzet || 0);
       });
       const custRows = Object.entries(byCust).sort((a, b) => b[1].omzet - a[1].omzet);
-// cibel-firestore-bridge-start
-if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !== "undefined" ? activeDate : "", entries); }
-// cibel-firestore-bridge-end
-
-      rekapCustomerBody.innerHTML = custRows.length
+rekapCustomerBody.innerHTML = custRows.length
         ?
-custRows.map(([name, v]) => `<tr><td>${name}</td><td>${v.orders}</td><td>${v.qty}</td><td>${rp(v.omzet)}</td></tr>`).join('');
-      // __cibelSyncCustRows
-      try {
-        const dt = (document.getElementById("rekapDateLabel")?.textContent || "").match(/\d{4}-\d{2}-\d{2}/)?.[0] || "";
-        const mapped = (custRows || []).map(([name, v]) => ({
-          date: dt,
-          id: `${dt}_${name}`,
-          customer: name,
-          paket: "REKAP HARIAN",
-          rasa: name,
-          qty: Number(v.qty || 0),
-          subtotal: Number(v.omset || 0),
-          hpp: Number(v.omset || 0) * 0.55
-        }));
-        if (typeof window.__cibelSetFirestoreOrders === "function") {
-          window.__cibelSetFirestoreOrders(mapped, dt);
-        }
-      } catch (_) {}
-        : `<tr><td colspan="4" style="color:var(--muted)">Belum ada pesanan di tanggal ini.</td></tr>`;
+custRows.map(([name, v]) => `<tr><td>${name}</td><td>${v.orders}</td><td>${v.qty}</td><td>${rp(v.omzet)}</td></tr>`).join('');: `<tr><td colspan="4" style="color:var(--muted)">Belum ada pesanan di tanggal ini.</td></tr>`;
 
       const { label, rows } = getFilteredTx();
       let pOmzet = 0, pHpp = 0, pOpex = 0;
@@ -1457,7 +1415,63 @@ window.__cibelSetFirestoreOrders = function(docsOrOrders, defaultDate) {
     window.dispatchEvent(new CustomEvent("cibel:orders-updated", { detail: { date: defaultDate || "", orders: merged } }));
   } catch (_) {}
 };
-</script>
+
+    // cibel-rekap-alltx-v1
+    const rekapFrom = document.getElementById('rekapFrom');
+    const rekapTo = document.getElementById('rekapTo');
+    const rekapShowBtn = document.getElementById('rekapShowBtn');
+    const rekapPrintBtn = document.getElementById('rekapPrintBtn');
+    const cibelPrintReport = document.getElementById('cibelPrintReport');
+    const rekapPeriodeText = document.getElementById('rekapPeriodeText');
+    const rekapItemBody = document.getElementById('rekapItemBody');
+    if (rekapFrom && rekapTo && rekapShowBtn && rekapPrintBtn && cibelPrintReport && rekapItemBody) {
+      rekapFrom.value = today;
+      rekapTo.value = today;
+      const renderItemRekap = (autoPrint = false) => {
+        const from = rekapFrom.value || activeDate.value;
+        const to = rekapTo.value || from;
+        rekapPeriodeText.textContent = `Periode: ${from} s/d ${to}`;
+        const sales = (Array.isArray(allTx) ? allTx : []).filter(t => t && t.type === 'sale' && t.date >= from && t.date <= to);
+        const groups = new Map();
+        let gOrders = 0, gQty = 0, gOmset = 0, gHpp = 0;
+        sales.forEach(t => {
+          const paket = SPECS[t.cat]?.name || t.cat || 'Lainnya';
+          const itemName = t.flavor || t.label || 'Item';
+          const qty = Number(t.qty || 0);
+          const omset = Number(t.omzet || 0);
+          const hpp = Number(t.cost || 0);
+          if (!groups.has(paket)) groups.set(paket, { orders: 0, qty: 0, omset: 0, hpp: 0, items: new Map(), _keys: new Set() });
+          const g = groups.get(paket);
+          const key = `${t.date}|${t.customer || t.id}|${itemName}`;
+          if (!g._keys.has(key)) { g._keys.add(key); g.orders += 1; gOrders += 1; }
+          g.qty += qty; g.omset += omset; g.hpp += hpp;
+          gQty += qty; gOmset += omset; gHpp += hpp;
+          const cur = g.items.get(itemName) || { orders: 0, qty: 0, omset: 0, hpp: 0 };
+          cur.orders += 1; cur.qty += qty; cur.omset += omset; cur.hpp += hpp;
+          g.items.set(itemName, cur);
+        });
+        if (!groups.size) {
+          rekapItemBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted)">Belum ada transaksi penjualan pada periode ini.</td></tr>`;
+        } else {
+          const rows = [];
+          groups.forEach((g, paket) => {
+            rows.push(`<tr style="background:#f6eef1;font-weight:700"><td colspan="6">-- ${paket} --</td></tr>`);
+            g.items.forEach((v, name) => {
+              rows.push(`<tr><td style="padding-left:20px">${name}</td><td style="text-align:right">${v.orders}</td><td style="text-align:right">${v.qty}</td><td style="text-align:right">${rp(v.omset)}</td><td style="text-align:right">${rp(v.hpp)}</td><td style="text-align:right;font-weight:700">${rp(v.omset - v.hpp)}</td></tr>`);
+            });
+            rows.push(`<tr style="background:#eef7f3;font-weight:700"><td>-- Total ${paket} --</td><td style="text-align:right">${g.orders}</td><td style="text-align:right">${g.qty}</td><td style="text-align:right">${rp(g.omset)}</td><td style="text-align:right">${rp(g.hpp)}</td><td style="text-align:right">${rp(g.omset - g.hpp)}</td></tr>`);
+          });
+          rows.push(`<tr style="background:#2e2027;color:#fff;font-weight:700"><td>TOTAL KESELURUHAN</td><td style="text-align:right">${gOrders}</td><td style="text-align:right">${gQty}</td><td style="text-align:right">${rp(gOmset)}</td><td style="text-align:right">${rp(gHpp)}</td><td style="text-align:right">${rp(gOmset - gHpp)}</td></tr>`);
+          rekapItemBody.innerHTML = rows.join('');
+        }
+        cibelPrintReport.classList.remove('hidden');
+        if (autoPrint) setTimeout(() => window.print(), 120);
+      };
+      rekapShowBtn.onclick = () => renderItemRekap(false);
+      rekapPrintBtn.onclick = () => renderItemRekap(true);
+    }
+
+  </script>
 
 </body>
 </html>
