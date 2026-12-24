@@ -1139,13 +1139,17 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
   @media print {
     body * { visibility: hidden !important; }
     #cibelRekapPrintArea, #cibelRekapPrintArea * { visibility: visible !important; }
-    #cibelRekapPrintArea { position: fixed; left: 0; top: 0; width: 100%; background: #fff !important; }
+    #cibelRekapPrintArea {
+      position: fixed; left: 0; top: 0; width: 100%;
+      margin: 0 !important; padding: 16px !important;
+      border: 0 !important; background: #fff !important; box-shadow: none !important;
+    }
     .cibel-no-print { display: none !important; }
   }
 </style>
 
 <section id="cibelRekapSection" style="display:none;margin:12px 0 24px;clear:both;width:100%;box-sizing:border-box">
-  <!-- Form Filter Awal (mirip ERP, cuma Periode + Cetak + Kembali) -->
+  <!-- Form Awal: Periode + Cetak + Kembali -->
   <div class="cibel-no-print" style="background:#fff;border:1px solid #e6cfd9;border-radius:12px;padding:18px 20px;box-shadow:0 1px 4px rgba(0,0,0,.04)">
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:16px">
       <label style="min-width:95px;font-weight:600;color:#2b1b22;font-size:0.9rem">Periode</label>
@@ -1164,28 +1168,37 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     </div>
   </div>
 
-  <!-- Hasil Rekap (muncul setelah klik Cetak) -->
-  <div id="cibelRekapPrintArea" style="display:none;margin-top:14px;background:#fff9fb;border:1px solid #e6cfd9;border-radius:12px;padding:16px">
-    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+  <!-- Area Cetak (muncul saat klik Cetak) -->
+  <div id="cibelRekapPrintArea" style="display:none;margin-top:14px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:20px;color:#1f2937">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;border-bottom:2px solid #1f2937;padding-bottom:10px">
       <div>
-        <h3 style="margin:0;font-size:1rem;color:#2b1b22">Rekap Penjualan per Varian</h3>
-        <div id="crStatus" style="font-size:0.8rem;color:#7c5d6a">-</div>
+        <h2 style="margin:0;font-size:1.35rem;font-weight:700;color:#111827">Rekap Penjualan</h2>
+        <div style="font-size:0.82rem;color:#4b5563;margin-top:2px">Daftar Items Terjual</div>
       </div>
-      <button type="button" id="crReprintBtn" class="cibel-no-print" style="padding:6px 12px;border:1px solid #dfc8d2;border-radius:8px;background:#fff;color:#2b1b22;font-size:0.82rem;cursor:pointer">Print Lagi</button>
+      <div id="crMeta" style="font-size:0.8rem;line-height:1.45;color:#374151;text-align:right">
+        <div><strong>Cabang:</strong> CEMILAN CIBEL</div>
+        <div id="crPeriodeLabel"><strong>Periode:</strong> -</div>
+      </div>
     </div>
+
     <div style="overflow-x:auto">
-      <table id="crTable" style="width:100%;border-collapse:collapse;font-size:0.84rem;background:#fff;border-radius:8px;overflow:hidden">
+      <table id="crTable" style="width:100%;border-collapse:collapse;font-size:0.83rem">
         <thead>
-          <tr style="background:#f7e8ef;color:#4a2333;text-align:left">
-            <th style="padding:9px 10px">Paket / Rasa</th>
-            <th style="padding:9px 10px;text-align:right">Qty</th>
-            <th style="padding:9px 10px;text-align:right">Omset</th>
-            <th style="padding:9px 10px;text-align:right">HPP</th>
-            <th style="padding:9px 10px;text-align:right">Bersih</th>
+          <tr style="background:#26a69a;color:#fff;text-align:left">
+            <th style="padding:8px 10px">NAME ITEM</th>
+            <th style="padding:8px 10px;text-align:right">ORDERS</th>
+            <th style="padding:8px 10px;text-align:right">QTY</th>
+            <th style="padding:8px 10px;text-align:right">OMSET</th>
+            <th style="padding:8px 10px;text-align:right">HPP</th>
+            <th style="padding:8px 10px;text-align:right">BERSIH</th>
           </tr>
         </thead>
         <tbody id="crBody"></tbody>
       </table>
+    </div>
+
+    <div class="cibel-no-print" style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button type="button" id="crReprintBtn" style="padding:7px 14px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#111827;font-size:0.84rem;cursor:pointer">Print / Simpan PDF</button>
     </div>
   </div>
 </section>
@@ -1193,7 +1206,8 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
 <script>
 (function(){
   const DEFAULT_HPP_RATIO = 0.55;
-  const fmt = n => "Rp" + Math.round(Number(n || 0)).toLocaleString("id-ID");
+  const fmt = n => Math.round(Number(n || 0)).toLocaleString("id-ID");
+  const fmtRp = n => "Rp" + fmt(n);
   const parseRp = v => {
     const clean = String(v ?? "").replace(/rp/i, "").replace(/\./g, "").replace(/,/g, ".").replace(/[^0-9.-]/g, "");
     const n = Number(clean);
@@ -1202,6 +1216,10 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
   const iso = d => {
     const p = x => String(x).padStart(2, "0");
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  };
+  const dmy = s => {
+    const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : (s || "-");
   };
 
   function getRekapHeader(){
@@ -1226,7 +1244,6 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
       if (child === sec || child.contains(sec) || child.contains(hdr)) return;
       child.classList.add("cibel-rekap-legacy-hidden");
     });
-    // Sembunyikan juga kartu/tabel rekap lama yang bersaudara dengan header
     let cur = hdr.parentElement;
     while (cur && cur !== viewRoot && cur !== document.body){
       Array.from(cur.children).forEach(sib => {
@@ -1256,26 +1273,46 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     sec.style.display = "block";
   }
 
-  function collectOrders(fromStr, toStr){
+  function collectItems(fromStr, toStr){
     const src = Array.isArray(window.__CIBEL_ORDERS__) ? window.__CIBEL_ORDERS__ : [];
-    const rows = [];
+    const groups = new Map();
+    let gOrders = 0, gQty = 0, gOmset = 0, gHpp = 0;
+
     src.forEach(o => {
       if (!o || typeof o !== "object") return;
       const dt = String(o.date || o.tanggal || o.tgl || "").slice(0, 10);
       if (fromStr && dt && dt < fromStr) return;
       if (toStr && dt && dt > toStr) return;
+
+      const orderId = o.id || o.orderId || o.customer || Math.random();
       const items = Array.isArray(o.items) ? o.items : (Array.isArray(o.details) ? o.details : [o]);
       items.forEach(it => {
         const qty = Number(it.qty ?? it.jumlah ?? it.pack ?? it.totalItem ?? 0) || 0;
         const omset = parseRp(it.subtotal ?? it.total ?? it.omset ?? (it.price && qty ? it.price * qty : 0));
         if (qty <= 0 && omset <= 0) return;
-        const paket = String(it.paket || it.category || o.paket || "Pesanan").trim();
-        const rasa = String(it.rasa || it.variant || it.flavor || it.nama || o.customer || "Varian").trim();
+        const paket = String(it.paket || it.category || o.paket || "LAINNYA").trim();
+        const itemName = String(it.rasa || it.variant || it.flavor || it.nama || "Item").trim();
         const hpp = it.hpp != null ? parseRp(it.hpp) : omset * DEFAULT_HPP_RATIO;
-        rows.push({ paket, rasa, qty: qty || 1, omset, hpp });
+
+        if (!groups.has(paket)){
+          groups.set(paket, { orders: 0, qty: 0, omset: 0, hpp: 0, items: new Map(), _orderKeys: new Set() });
+        }
+        const g = groups.get(paket);
+        const gOrderKey = `${orderId}|${itemName}`;
+        if (!g._orderKeys.has(gOrderKey)){ g._orderKeys.add(gOrderKey); g.orders += 1; gOrders += 1; }
+        g.qty += qty; g.omset += omset; g.hpp += hpp;
+        gQty += qty; gOmset += omset; gHpp += hpp;
+
+        if (!g.items.has(itemName)){
+          g.items.set(itemName, { orders: 0, qty: 0, omset: 0, hpp: 0, _keys: new Set() });
+        }
+        const itAgg = g.items.get(itemName);
+        if (!itAgg._keys.has(orderId)){ itAgg._keys.add(orderId); itAgg.orders += 1; }
+        itAgg.qty += qty; itAgg.omset += omset; itAgg.hpp += hpp;
       });
     });
-    return rows;
+
+    return { groups, totals: { orders: gOrders, qty: gQty, omset: gOmset, hpp: gHpp } };
   }
 
   function renderReport(autoPrint){
@@ -1283,38 +1320,46 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     const toStr = document.getElementById("crTo")?.value || "";
     const area = document.getElementById("cibelRekapPrintArea");
     const tbody = document.getElementById("crBody");
-    const status = document.getElementById("crStatus");
+    const pLbl = document.getElementById("crPeriodeLabel");
     if (!area || !tbody) return;
 
-    const rows = collectOrders(fromStr, toStr);
-    if (status){
-      status.textContent = "Periode: " + (fromStr || "-") + " s/d " + (toStr || "-") +
-        (rows.length ? "" : " • Belum ada data order Firestore pada rentang ini");
-    }
+    if (pLbl) pLbl.innerHTML = `<strong>Periode:</strong> ${dmy(fromStr)} s/d ${dmy(toStr)}`;
 
-    if (!rows.length){
-      tbody.innerHTML = '<tr><td colspan="5" style="padding:14px;text-align:center;color:#7c5d6a">Tidak ada transaksi pada periode ini.</td></tr>';
+    const { groups, totals } = collectItems(fromStr, toStr);
+    if (!groups.size){
+      tbody.innerHTML = '<tr><td colspan="6" style="padding:16px;text-align:center;color:#6b7280">Belum ada data transaksi pada periode ini.</td></tr>';
     } else {
-      const map = new Map();
-      let gQty = 0, gOmset = 0, gHpp = 0;
-      rows.forEach(r => {
-        if (!map.has(r.paket)) map.set(r.paket, { qty: 0, omset: 0, hpp: 0, vars: new Map() });
-        const g = map.get(r.paket);
-        g.qty += r.qty; g.omset += r.omset; g.hpp += r.hpp;
-        gQty += r.qty; gOmset += r.omset; gHpp += r.hpp;
-        if (!g.vars.has(r.rasa)) g.vars.set(r.rasa, { qty: 0, omset: 0, hpp: 0 });
-        const v = g.vars.get(r.rasa);
-        v.qty += r.qty; v.omset += r.omset; v.hpp += r.hpp;
-      });
       const out = [];
-      map.forEach((g, paket) => {
-        out.push('<tr style="background:#fdf3f7;font-weight:700;color:#5c283d"><td colspan="5" style="padding:7px 10px">-- ' + paket + ' --</td></tr>');
-        g.vars.forEach((v, rasa) => {
-          out.push('<tr style="border-bottom:1px solid #f2e4ea"><td style="padding:6px 10px 6px 22px">' + rasa + '</td><td style="padding:6px 10px;text-align:right">' + v.qty + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.omset) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.hpp) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.omset - v.hpp) + '</td></tr>');
+      groups.forEach((g, paket) => {
+        out.push(`<tr style="background:#f1f5f9;font-weight:700;color:#0f172a"><td colspan="6" style="padding:7px 10px">-- ${paket} --</td></tr>`);
+        g.items.forEach((v, name) => {
+          const bersih = v.omset - v.hpp;
+          out.push(`<tr style="border-bottom:1px solid #e5e7eb">
+            <td style="padding:6px 10px 6px 24px">${name}</td>
+            <td style="padding:6px 10px;text-align:right">${v.orders}</td>
+            <td style="padding:6px 10px;text-align:right">${fmt(v.qty)}</td>
+            <td style="padding:6px 10px;text-align:right">${fmtRp(v.omset)}</td>
+            <td style="padding:6px 10px;text-align:right">${fmtRp(v.hpp)}</td>
+            <td style="padding:6px 10px;text-align:right;font-weight:600">${fmtRp(bersih)}</td>
+          </tr>`);
         });
-        out.push('<tr style="background:#faf5f7;font-weight:600;border-bottom:1px solid #e6cfd9"><td style="padding:6px 10px">Total ' + paket + '</td><td style="padding:6px 10px;text-align:right">' + g.qty + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.omset) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.hpp) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.omset - g.hpp) + '</td></tr>');
+        out.push(`<tr style="background:#e6f4f1;font-weight:700;color:#0f172a;border-bottom:2px solid #cbd5e1">
+          <td style="padding:7px 10px">-- Total ${paket} --</td>
+          <td style="padding:7px 10px;text-align:right">${g.orders}</td>
+          <td style="padding:7px 10px;text-align:right">${fmt(g.qty)}</td>
+          <td style="padding:7px 10px;text-align:right">${fmtRp(g.omset)}</td>
+          <td style="padding:7px 10px;text-align:right">${fmtRp(g.hpp)}</td>
+          <td style="padding:7px 10px;text-align:right">${fmtRp(g.omset - g.hpp)}</td>
+        </tr>`);
       });
-      out.push('<tr style="background:#b84a72;color:#fff;font-weight:700"><td style="padding:9px 10px">TOTAL</td><td style="padding:9px 10px;text-align:right">' + gQty + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gOmset) + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gHpp) + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gOmset - gHpp) + '</td></tr>');
+      out.push(`<tr style="background:#111827;color:#fff;font-weight:700">
+        <td style="padding:9px 10px">TOTAL KESELURUHAN</td>
+        <td style="padding:9px 10px;text-align:right">${totals.orders}</td>
+        <td style="padding:9px 10px;text-align:right">${fmt(totals.qty)}</td>
+        <td style="padding:9px 10px;text-align:right">${fmtRp(totals.omset)}</td>
+        <td style="padding:9px 10px;text-align:right">${fmtRp(totals.hpp)}</td>
+        <td style="padding:9px 10px;text-align:right">${fmtRp(totals.omset - totals.hpp)}</td>
+      </tr>`);
       tbody.innerHTML = out.join("");
     }
 
@@ -1325,12 +1370,12 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
   function init(){
     const now = new Date();
     const f = document.getElementById("crFrom"), t = document.getElementById("crTo");
-    if (f && !f.value) f.value = iso(new Date(now.getFullYear(), now.getMonth(), 1));
-    if (t && !t.value) t.value = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+    const today = iso(now);
+    if (f && !f.value) f.value = today;
+    if (t && !t.value) t.value = today;
 
     document.getElementById("crPrintBtn")?.addEventListener("click", () => {
-      const shouldPrint = !!document.getElementById("crAutoPrint")?.checked;
-      renderReport(shouldPrint);
+      renderReport(!!document.getElementById("crAutoPrint")?.checked);
     });
     document.getElementById("crReprintBtn")?.addEventListener("click", () => window.print());
     document.getElementById("crBackBtn")?.addEventListener("click", () => {
