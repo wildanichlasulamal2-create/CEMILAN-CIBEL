@@ -1400,5 +1400,34 @@ custRows.map(([name, v]) => `<tr><td>${name}</td><td>${v.orders}</td><td>${v.qty
 })();
 </script>
 <!-- /cibel-rekap-range-v1 -->
+
+<script>
+window.__cibelSetFirestoreOrders = function(docsOrOrders, defaultDate) {
+  try {
+    const list = Array.isArray(docsOrOrders) ? docsOrOrders : Object.values(docsOrOrders || {});
+    const out = [];
+    list.forEach((doc, i) => {
+      const o = (doc && typeof doc.data === "function") ? { id: doc.id, ...doc.data() } : doc;
+      if (!o || typeof o !== "object") return;
+      const dt = String(o.date || o.tanggal || o.tgl || defaultDate || "").slice(0, 10);
+      const items = Array.isArray(o.items) ? o.items : (Array.isArray(o.details) ? o.details : [o]);
+      items.forEach((it, j) => {
+        if (!it || typeof it !== "object") return;
+        const qty = Number(it.qty ?? it.jumlah ?? it.pack ?? it.totalItem ?? 0) || 0;
+        const price = Number(it.price ?? it.harga ?? 0) || 0;
+        const omset = Number(it.subtotal ?? it.total ?? it.omset ?? (price && qty ? price * qty : o.omset ?? o.total ?? 0)) || 0;
+        if (qty <= 0 && omset <= 0) return;
+        const paket = String(it.paket || it.category || o.paket || "PESANAN").trim();
+        const rasa = String(it.rasa || it.variant || it.flavor || it.nama || o.customer || "Item").trim();
+        const hpp = it.hpp != null ? Number(it.hpp) || 0 : omset * 0.55;
+        out.push({ id: o.id || `${i}_${j}`, date: dt, paket, rasa, qty: qty || 1, subtotal: omset, hpp });
+      });
+    });
+    window.__CIBEL_ORDERS__ = out;
+    window.dispatchEvent(new CustomEvent("cibel:orders-updated", { detail: { date: defaultDate || "", orders: out } }));
+  } catch (_) {}
+};
+</script>
+
 </body>
 </html>
