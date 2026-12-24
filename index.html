@@ -1134,38 +1134,62 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
 
 
 <!-- cibel-rekap-range-v1 -->
-<section id="cibelRekapSection" style="display:none;margin:16px 0 24px;padding:16px;border:1px solid #e6cfd9;border-radius:14px;background:#fff9fb;clear:both;width:100%;box-sizing:border-box">
-  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
-    <div>
-      <h3 style="margin:0;font-size:1rem;color:#2b1b22">Rekap Penjualan per Varian &amp; Periode</h3>
-      <div id="crStatus" style="font-size:0.78rem;color:#7c5d6a">Pilih rentang tanggal lalu klik Tampilkan.</div>
+<style id="cibelRekapCleanStyle">
+  .cibel-rekap-legacy-hidden { display: none !important; }
+  @media print {
+    body * { visibility: hidden !important; }
+    #cibelRekapPrintArea, #cibelRekapPrintArea * { visibility: visible !important; }
+    #cibelRekapPrintArea { position: fixed; left: 0; top: 0; width: 100%; background: #fff !important; }
+    .cibel-no-print { display: none !important; }
+  }
+</style>
+
+<section id="cibelRekapSection" style="display:none;margin:12px 0 24px;clear:both;width:100%;box-sizing:border-box">
+  <!-- Form Filter Awal (mirip ERP, cuma Periode + Cetak + Kembali) -->
+  <div class="cibel-no-print" style="background:#fff;border:1px solid #e6cfd9;border-radius:12px;padding:18px 20px;box-shadow:0 1px 4px rgba(0,0,0,.04)">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:16px">
+      <label style="min-width:95px;font-weight:600;color:#2b1b22;font-size:0.9rem">Periode</label>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+        <input type="date" id="crFrom" style="padding:8px 10px;border:1px solid #cfd4dc;border-radius:6px;font-size:0.88rem;background:#fff" />
+        <span style="padding:7px 10px;background:#f3f4f6;border:1px solid #cfd4dc;border-radius:6px;font-size:0.85rem;color:#374151">To</span>
+        <input type="date" id="crTo" style="padding:8px 10px;border:1px solid #cfd4dc;border-radius:6px;font-size:0.88rem;background:#fff" />
+      </div>
     </div>
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
-      <input type="date" id="crFrom" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
-      <span style="font-size:0.8rem;color:#7c5d6a">s/d</span>
-      <input type="date" id="crTo" style="padding:6px 8px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;font-size:0.8rem" />
-      <button type="button" id="crTodayBtn" style="padding:6px 10px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;color:#2b1b22;font-size:0.8rem;cursor:pointer">Per Tanggal</button>
-      <button type="button" id="crMonthBtn" style="padding:6px 10px;border-radius:8px;border:1px solid #dfc8d2;background:#fff;color:#2b1b22;font-size:0.8rem;cursor:pointer">Tgl 1–30</button>
-      <button type="button" id="crRunBtn" style="padding:6px 12px;border-radius:8px;border:0;background:#b84a72;color:#fff;font-weight:700;font-size:0.8rem;cursor:pointer">Tampilkan</button>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid #f1e5ea">
+      <button type="button" id="crPrintBtn" style="padding:8px 16px;border:0;border-radius:6px;background:#0f9d76;color:#fff;font-weight:600;font-size:0.88rem;cursor:pointer">Cetak</button>
+      <button type="button" id="crBackBtn" style="padding:8px 16px;border:0;border-radius:6px;background:#e05260;color:#fff;font-weight:600;font-size:0.88rem;cursor:pointer">Kembali</button>
+      <label style="display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:0.82rem;color:#6b5560;cursor:pointer">
+        <input type="checkbox" id="crAutoPrint" checked /> Buka dialog cetak otomatis
+      </label>
     </div>
   </div>
-  <div style="overflow-x:auto">
-    <table id="crTable" style="width:100%;border-collapse:collapse;font-size:0.82rem;background:#fff;border-radius:10px;overflow:hidden">
-      <thead>
-        <tr style="background:#f7e8ef;color:#4a2333;text-align:left">
-          <th style="padding:8px 10px">Paket / Rasa</th>
-          <th style="padding:8px 10px;text-align:right">Qty</th>
-          <th style="padding:8px 10px;text-align:right">Omset</th>
-          <th style="padding:8px 10px;text-align:right">HPP</th>
-          <th style="padding:8px 10px;text-align:right">Bersih</th>
-        </tr>
-      </thead>
-      <tbody id="crBody">
-        <tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Memuat rekap...</td></tr>
-      </tbody>
-    </table>
+
+  <!-- Hasil Rekap (muncul setelah klik Cetak) -->
+  <div id="cibelRekapPrintArea" style="display:none;margin-top:14px;background:#fff9fb;border:1px solid #e6cfd9;border-radius:12px;padding:16px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+      <div>
+        <h3 style="margin:0;font-size:1rem;color:#2b1b22">Rekap Penjualan per Varian</h3>
+        <div id="crStatus" style="font-size:0.8rem;color:#7c5d6a">-</div>
+      </div>
+      <button type="button" id="crReprintBtn" class="cibel-no-print" style="padding:6px 12px;border:1px solid #dfc8d2;border-radius:8px;background:#fff;color:#2b1b22;font-size:0.82rem;cursor:pointer">Print Lagi</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table id="crTable" style="width:100%;border-collapse:collapse;font-size:0.84rem;background:#fff;border-radius:8px;overflow:hidden">
+        <thead>
+          <tr style="background:#f7e8ef;color:#4a2333;text-align:left">
+            <th style="padding:9px 10px">Paket / Rasa</th>
+            <th style="padding:9px 10px;text-align:right">Qty</th>
+            <th style="padding:9px 10px;text-align:right">Omset</th>
+            <th style="padding:9px 10px;text-align:right">HPP</th>
+            <th style="padding:9px 10px;text-align:right">Bersih</th>
+          </tr>
+        </thead>
+        <tbody id="crBody"></tbody>
+      </table>
+    </div>
   </div>
 </section>
+
 <script>
 (function(){
   const DEFAULT_HPP_RATIO = 0.55;
@@ -1180,164 +1204,149 @@ if (typeof entries !== "undefined") { __cibelPublishOrders(typeof activeDate !==
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
   };
 
-  function getPemesanTable(){
-    return Array.from(document.querySelectorAll("table")).find(t => {
-      if (t.closest("#cibelRekapSection")) return false;
-      const head = (t.querySelector("thead")?.textContent || "").toLowerCase();
-      return head.includes("nama pemesan") && head.includes("total omset");
+  function getRekapHeader(){
+    return Array.from(document.querySelectorAll("h1,h2,h3,div")).find(el => {
+      const t = (el.textContent || "").trim();
+      return /^Rekap Penjualan$/i.test(t) && el.offsetParent !== null;
     }) || null;
   }
 
-  function isRekapTabActive(){
-    const pemesanTbl = getPemesanTable();
-    const visiblePemesan = !!(pemesanTbl && pemesanTbl.offsetParent !== null);
-    const hasRekapHeading = Array.from(document.querySelectorAll("h1,h2,h3,div")).some(el => {
-      const t = (el.textContent || "").trim();
-      return /^Rekap Penjualan$/i.test(t) && el.offsetParent !== null;
-    });
-    return visiblePemesan || (hasRekapHeading && !/GRAFIK TREN OMZET/i.test(document.body.innerText || ""));
+  function isRekapActive(){
+    const hdr = getRekapHeader();
+    const hasDashboard = /GRAFIK TREN OMZET/i.test(document.body.innerText || "");
+    return !!hdr && !hasDashboard;
   }
 
-  function hideLegacyRekapCards(){
-    const tbl = getPemesanTable();
-    const pemesanCard = tbl?.closest("section, .card, .panel, div[style*='border']");
-    if (pemesanCard && !pemesanCard.contains(document.getElementById("cibelRekapSection"))){
-      pemesanCard.style.display = "none";
+  function hideLegacyInsideRekap(sec){
+    const hdr = getRekapHeader();
+    if (!hdr) return;
+    const viewRoot = hdr.closest("section, main, [id*='view' i], [class*='view' i]") || hdr.parentElement?.parentElement;
+    if (!viewRoot) return;
+    Array.from(viewRoot.children).forEach(child => {
+      if (child === sec || child.contains(sec) || child.contains(hdr)) return;
+      child.classList.add("cibel-rekap-legacy-hidden");
+    });
+    // Sembunyikan juga kartu/tabel rekap lama yang bersaudara dengan header
+    let cur = hdr.parentElement;
+    while (cur && cur !== viewRoot && cur !== document.body){
+      Array.from(cur.children).forEach(sib => {
+        if (sib === hdr || sib === sec || sib.contains(sec)) return;
+        const txt = (sib.textContent || "");
+        if (/Rekap per Pemesan|CIRENG ISI 3|CIRENG ISI 5|CILOK|Tanggal Aktif/i.test(txt)){
+          sib.classList.add("cibel-rekap-legacy-hidden");
+        }
+      });
+      cur = cur.parentElement;
     }
-    document.querySelectorAll("div, section").forEach(el => {
-      if (el.closest("#cibelRekapSection") || el.contains(document.getElementById("cibelRekapSection"))) return;
-      const t = (el.textContent || "").trim();
-      if (/^(CIRENG ISI 3|CIRENG ISI 5|CILOK)\s*\(HARI INI\)/i.test(t) && t.length < 90){
-        const card = el.closest("div[style*='border'], section, .card") || el;
-        card.style.display = "none";
-      }
-    });
   }
 
-  function mountAndReplace(){
+  function syncMount(){
     const sec = document.getElementById("cibelRekapSection");
-    if (!sec) return false;
-    if (!isRekapTabActive()){
+    if (!sec) return;
+    if (!isRekapActive()){
       sec.style.display = "none";
-      return false;
+      return;
     }
-    const tbl = getPemesanTable();
-    const pemesanCard = tbl?.closest("section, .card, .panel, div[style*='border']");
-    if (pemesanCard && pemesanCard.parentElement && pemesanCard.nextElementSibling !== sec){
-      pemesanCard.insertAdjacentElement("afterend", sec);
+    const hdr = getRekapHeader();
+    const anchor = hdr?.parentElement;
+    if (anchor && anchor.parentElement && anchor.nextElementSibling !== sec){
+      anchor.insertAdjacentElement("afterend", sec);
     }
-    hideLegacyRekapCards();
+    hideLegacyInsideRekap(sec);
     sec.style.display = "block";
-    return true;
   }
 
-  function getActiveDateFromLabel(){
-    const lbl = document.getElementById("rekapDateLabel")?.textContent || "";
-    const m = lbl.match(/\d{4}-\d{2}-\d{2}/);
-    if (m) return m[0];
-    const inp = Array.from(document.querySelectorAll('input[type="date"]')).find(i => i.id !== "crFrom" && i.id !== "crTo");
-    return (inp && inp.value) ? inp.value : iso(new Date());
-  }
-
-  function collectFromPemesan(fromStr, toStr){
-    const cur = getActiveDateFromLabel();
-    if (fromStr && toStr && (cur < fromStr || cur > toStr)) return [];
-    const tbl = getPemesanTable();
-    if (!tbl) return [];
+  function collectOrders(fromStr, toStr){
+    const src = Array.isArray(window.__CIBEL_ORDERS__) ? window.__CIBEL_ORDERS__ : [];
     const rows = [];
-    tbl.querySelectorAll("tbody tr").forEach(tr => {
-      const tds = Array.from(tr.children).map(td => (td.textContent || "").trim());
-      if (tds.length < 4) return;
-      const nama = tds[0];
-      const omsetTxt = tds[3] || "";
-      if (!nama || /^(nama pemesan|total)$/i.test(nama) || !/rp/i.test(omsetTxt)) return;
-      const qty = Number((tds[2] || "0").replace(/[^0-9]/g, "")) || 0;
-      const omset = parseRp(omsetTxt);
-      if (qty > 0 || omset > 0){
-        rows.push({ date: cur, paket: "Rekap per Pemesan", rasa: nama, qty, omset, hpp: omset * DEFAULT_HPP_RATIO });
-      }
+    src.forEach(o => {
+      if (!o || typeof o !== "object") return;
+      const dt = String(o.date || o.tanggal || o.tgl || "").slice(0, 10);
+      if (fromStr && dt && dt < fromStr) return;
+      if (toStr && dt && dt > toStr) return;
+      const items = Array.isArray(o.items) ? o.items : (Array.isArray(o.details) ? o.details : [o]);
+      items.forEach(it => {
+        const qty = Number(it.qty ?? it.jumlah ?? it.pack ?? it.totalItem ?? 0) || 0;
+        const omset = parseRp(it.subtotal ?? it.total ?? it.omset ?? (it.price && qty ? it.price * qty : 0));
+        if (qty <= 0 && omset <= 0) return;
+        const paket = String(it.paket || it.category || o.paket || "Pesanan").trim();
+        const rasa = String(it.rasa || it.variant || it.flavor || it.nama || o.customer || "Varian").trim();
+        const hpp = it.hpp != null ? parseRp(it.hpp) : omset * DEFAULT_HPP_RATIO;
+        rows.push({ paket, rasa, qty: qty || 1, omset, hpp });
+      });
     });
     return rows;
   }
 
-  function render(){
-    if (!mountAndReplace()) return;
-    const tbody = document.getElementById("crBody");
-    const status = document.getElementById("crStatus");
-    if (!tbody) return;
+  function renderReport(autoPrint){
     const fromStr = document.getElementById("crFrom")?.value || "";
     const toStr = document.getElementById("crTo")?.value || "";
+    const area = document.getElementById("cibelRekapPrintArea");
+    const tbody = document.getElementById("crBody");
+    const status = document.getElementById("crStatus");
+    if (!area || !tbody) return;
 
-    const globalOrders = Array.isArray(window.__CIBEL_ORDERS__) ? window.__CIBEL_ORDERS__ : [];
-    let rows = globalOrders.length
-      ? globalOrders.filter(r => (!fromStr || !r.date || r.date >= fromStr) && (!toStr || !r.date || r.date <= toStr))
-      : collectFromPemesan(fromStr, toStr);
-
-    const srcName = globalOrders.length ? "Firestore orders" : "Rekap per Pemesan (fallback)";
-    if (status) status.textContent = "Sumber: " + srcName + " • " + (fromStr || "-") + " s/d " + (toStr || "-");
-
-    if (!rows.length){
-      tbody.innerHTML = '<tr><td colspan="5" style="padding:12px;text-align:center;color:#7c5d6a">Belum ada transaksi pada rentang tanggal ini.</td></tr>';
-      return;
+    const rows = collectOrders(fromStr, toStr);
+    if (status){
+      status.textContent = "Periode: " + (fromStr || "-") + " s/d " + (toStr || "-") +
+        (rows.length ? "" : " • Belum ada data order Firestore pada rentang ini");
     }
 
-    const map = new Map();
-    let gQty = 0, gOmset = 0, gHpp = 0;
-    rows.forEach(r => {
-      const pKey = r.paket || "Lainnya", vKey = r.rasa || "Item";
-      const qty = Number(r.qty) || 0;
-      const omset = parseRp(r.omset);
-      const hpp = r.hpp != null ? parseRp(r.hpp) : omset * DEFAULT_HPP_RATIO;
-      if (!map.has(pKey)) map.set(pKey, { qty: 0, omset: 0, hpp: 0, vars: new Map() });
-      const g = map.get(pKey);
-      g.qty += qty; g.omset += omset; g.hpp += hpp;
-      gQty += qty; gOmset += omset; gHpp += hpp;
-      if (!g.vars.has(vKey)) g.vars.set(vKey, { qty: 0, omset: 0, hpp: 0 });
-      const v = g.vars.get(vKey);
-      v.qty += qty; v.omset += omset; v.hpp += hpp;
-    });
-
-    const out = [];
-    map.forEach((g, paket) => {
-      out.push('<tr style="background:#fdf3f7;font-weight:700;color:#5c283d"><td colspan="5" style="padding:7px 10px">-- ' + paket + ' --</td></tr>');
-      g.vars.forEach((v, rasa) => {
-        out.push('<tr style="border-bottom:1px solid #f2e4ea"><td style="padding:6px 10px 6px 22px">' + rasa + '</td><td style="padding:6px 10px;text-align:right">' + v.qty + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.omset) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.hpp) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.omset - v.hpp) + '</td></tr>');
+    if (!rows.length){
+      tbody.innerHTML = '<tr><td colspan="5" style="padding:14px;text-align:center;color:#7c5d6a">Tidak ada transaksi pada periode ini.</td></tr>';
+    } else {
+      const map = new Map();
+      let gQty = 0, gOmset = 0, gHpp = 0;
+      rows.forEach(r => {
+        if (!map.has(r.paket)) map.set(r.paket, { qty: 0, omset: 0, hpp: 0, vars: new Map() });
+        const g = map.get(r.paket);
+        g.qty += r.qty; g.omset += r.omset; g.hpp += r.hpp;
+        gQty += r.qty; gOmset += r.omset; gHpp += r.hpp;
+        if (!g.vars.has(r.rasa)) g.vars.set(r.rasa, { qty: 0, omset: 0, hpp: 0 });
+        const v = g.vars.get(r.rasa);
+        v.qty += r.qty; v.omset += r.omset; v.hpp += r.hpp;
       });
-      out.push('<tr style="background:#faf5f7;font-weight:600;border-bottom:1px solid #e6cfd9"><td style="padding:6px 10px">Total ' + paket + '</td><td style="padding:6px 10px;text-align:right">' + g.qty + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.omset) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.hpp) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.omset - g.hpp) + '</td></tr>');
-    });
-    out.push('<tr style="background:#b84a72;color:#fff;font-weight:700"><td style="padding:9px 10px">TOTAL</td><td style="padding:9px 10px;text-align:right">' + gQty + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gOmset) + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gHpp) + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gOmset - gHpp) + '</td></tr>');
-    tbody.innerHTML = out.join("");
-  }
+      const out = [];
+      map.forEach((g, paket) => {
+        out.push('<tr style="background:#fdf3f7;font-weight:700;color:#5c283d"><td colspan="5" style="padding:7px 10px">-- ' + paket + ' --</td></tr>');
+        g.vars.forEach((v, rasa) => {
+          out.push('<tr style="border-bottom:1px solid #f2e4ea"><td style="padding:6px 10px 6px 22px">' + rasa + '</td><td style="padding:6px 10px;text-align:right">' + v.qty + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.omset) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.hpp) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(v.omset - v.hpp) + '</td></tr>');
+        });
+        out.push('<tr style="background:#faf5f7;font-weight:600;border-bottom:1px solid #e6cfd9"><td style="padding:6px 10px">Total ' + paket + '</td><td style="padding:6px 10px;text-align:right">' + g.qty + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.omset) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.hpp) + '</td><td style="padding:6px 10px;text-align:right">' + fmt(g.omset - g.hpp) + '</td></tr>');
+      });
+      out.push('<tr style="background:#b84a72;color:#fff;font-weight:700"><td style="padding:9px 10px">TOTAL</td><td style="padding:9px 10px;text-align:right">' + gQty + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gOmset) + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gHpp) + '</td><td style="padding:9px 10px;text-align:right">' + fmt(gOmset - gHpp) + '</td></tr>');
+      tbody.innerHTML = out.join("");
+    }
 
-  function setRange(a, b){
-    const f = document.getElementById("crFrom"), t = document.getElementById("crTo");
-    if (f) f.value = a;
-    if (t) t.value = b;
+    area.style.display = "block";
+    if (autoPrint) setTimeout(() => window.print(), 150);
   }
 
   function init(){
-    const cur = getActiveDateFromLabel();
-    const d = new Date(cur + "T00:00:00");
-    if (!Number.isNaN(d.getTime())){
-      setRange(iso(new Date(d.getFullYear(), d.getMonth(), 1)), iso(new Date(d.getFullYear(), d.getMonth(), 30)));
-    }
-    document.getElementById("crRunBtn")?.addEventListener("click", render);
-    document.getElementById("crFrom")?.addEventListener("change", render);
-    document.getElementById("crTo")?.addEventListener("change", render);
-    document.getElementById("crTodayBtn")?.addEventListener("click", () => { const x = getActiveDateFromLabel(); setRange(x, x); render(); });
-    document.getElementById("crMonthBtn")?.addEventListener("click", () => {
-      const x = new Date(getActiveDateFromLabel() + "T00:00:00");
-      if (!Number.isNaN(x.getTime())) setRange(iso(new Date(x.getFullYear(), x.getMonth(), 1)), iso(new Date(x.getFullYear(), x.getMonth(), 30)));
-      render();
+    const now = new Date();
+    const f = document.getElementById("crFrom"), t = document.getElementById("crTo");
+    if (f && !f.value) f.value = iso(new Date(now.getFullYear(), now.getMonth(), 1));
+    if (t && !t.value) t.value = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+
+    document.getElementById("crPrintBtn")?.addEventListener("click", () => {
+      const shouldPrint = !!document.getElementById("crAutoPrint")?.checked;
+      renderReport(shouldPrint);
     });
-    window.addEventListener("cibel:orders-updated", render);
-    document.addEventListener("click", () => setTimeout(render, 120));
-    setInterval(mountAndReplace, 800);
-    render();
+    document.getElementById("crReprintBtn")?.addEventListener("click", () => window.print());
+    document.getElementById("crBackBtn")?.addEventListener("click", () => {
+      const area = document.getElementById("cibelRekapPrintArea");
+      if (area) area.style.display = "none";
+      const dashNav = Array.from(document.querySelectorAll("a,button,li,div")).find(el => /^\s*Dashboard\s*$/i.test(el.textContent || "") && el.offsetParent !== null);
+      if (dashNav) dashNav.click();
+    });
+
+    document.addEventListener("click", () => setTimeout(syncMount, 100));
+    setInterval(syncMount, 600);
+    syncMount();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 300));
-  else setTimeout(init, 300);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 250));
+  else setTimeout(init, 250);
 })();
 </script>
 <!-- /cibel-rekap-range-v1 -->
