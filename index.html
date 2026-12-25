@@ -1448,7 +1448,36 @@ window.__cibelSetFirestoreOrders = function(docsOrOrders, defaultDate) {
           <td>${fmtRp(v.laba)}</td>
         </tr>
       `).join('') +
-      '</tbody></table>';
+      '</tbody></table>' +
+      (() => {
+        const varMap = {};
+        rows.forEach((x) => {
+          const label = getItemDetail(x);
+          const qty = Number(x.qty ?? x.jumlah ?? 0);
+          const omzet = Number(x.omzet ?? x.total ?? 0);
+          const hpp = getItemHpp(x);
+          if (!varMap[label]) varMap[label] = { qty: 0, omzet: 0, laba: 0 };
+          varMap[label].qty += qty;
+          varMap[label].omzet += omzet;
+          varMap[label].laba += (omzet - hpp);
+        });
+        const varRows = Object.entries(varMap)
+          .sort((a, b) => b[1].qty - a[1].qty)
+          .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.qty}</td><td>${fmtRp(v.omzet)}</td></tr>`)
+          .join('');
+        return `
+          <h3 style="margin:18px 0 6px;font-size:14px;">Rekap Terjual per Varian / Isi</h3>
+          <table>
+            <thead><tr><th>Varian / Isi</th><th>Total Terjual</th><th>Pendapatan</th></tr></thead>
+            <tbody>${varRows}</tbody>
+          </table>
+          <div style="margin-top:12px;padding:10px 12px;border:1px solid #cbd5e1;background:#f8fafc;font-size:13px;">
+            <div><strong>Total Pendapatan (Omzet):</strong> ${fmtRp(totalOmzet)}</div>
+            <div><strong>Total HPP Supplier:</strong> ${fmtRp(totalHpp)}</div>
+            <div><strong>Total Laba Bersih:</strong> ${fmtRp(totalLabaBersih)}</div>
+          </div>
+        `;
+      })();
   }
 
   window.buildPrintReport = buildPrintReport;
