@@ -983,6 +983,7 @@
     }
 
     function render() {
+      window.__cibelAllTx = allTx;
       const data = allTx;
       const selectedDate = activeDate.value || todayStr();
       renderCalendarStrip(data, selectedDate);
@@ -1303,9 +1304,16 @@ window.__cibelSetFirestoreOrders = function(docsOrOrders, defaultDate) {
     return String(v).slice(0, 10);
   }
   function getTxSource() {
+    if (Array.isArray(window.__cibelAllTx)) return window.__cibelAllTx;
+    if (Array.isArray(window.allTx)) return window.allTx;
     if (Array.isArray(window.txList)) return window.txList;
     if (Array.isArray(window.transactions)) return window.transactions;
-    if (typeof tx !== 'undefined' && Array.isArray(tx)) return tx;
+    if (typeof getFilteredTx === 'function') {
+      try {
+        const res = getFilteredTx();
+        if (Array.isArray(res)) return res;
+      } catch (_) {}
+    }
     return [];
   }
   function fmtRp(n) {
