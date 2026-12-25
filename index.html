@@ -1420,13 +1420,11 @@ window.__cibelSetFirestoreOrders = function(docsOrOrders, defaultDate) {
 
     const sorted = Object.entries(byCust).sort((a, b) => b[1].laba - a[1].laba);
     bodyEl.innerHTML =
-      '<table><thead><tr><th>Nama Pemesan</th><th>Qty Pesan</th><th>Laba Bersih</th></tr></thead><tbody>' +
+      '<table><thead><tr><th>Nama Pemesan</th><th>Order</th><th>Qty Pesan</th><th>Laba Bersih</th></tr></thead><tbody>' +
       sorted.map(([name, v]) => `
         <tr>
-          <td>
-            <div><strong>${esc(name)}</strong></div>
-            <div style="font-size:11px;color:#475569;margin-top:2px;">${v.lines.map(esc).join(' · ')}</div>
-          </td>
+          <td><strong>${esc(name)}</strong></td>
+          <td style="font-size:11px;color:#334155;">${v.lines.map(esc).join('<br>')}</td>
           <td>${v.qty}</td>
           <td>${fmtRp(v.laba)}</td>
         </tr>
