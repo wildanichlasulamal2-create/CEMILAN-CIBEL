@@ -1334,75 +1334,114 @@ window.__cibelSetFirestoreOrders = function(docsOrOrders, defaultDate) {
       return true;
     });
   }
+  function esc(v) {
+    return String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Isi HPP supplier per paket/varian bila field hpp/modal di transaksi masih kosong
+  const SUPPLIER_HPP_MAP = {
+    // contoh: 'cireng isi 3': 8000, 'cireng isi 5': 11000, 'cilok': 9000
+  };
+
+  function getItemHpp(item) {
+    const directHpp = Number(item.hpp ?? item.modal ?? item.supplierHpp ?? item.cogs);
+    if (Number.isFinite(directHpp) && directHpp > 0) return directHpp;
+    const qty = Number(item.qty ?? item.jumlah ?? 0);
+    const label = String(item.variant || item.varian || item.paket || item.item || item.produk || '').toLowerCase();
+    for (const [key, unitHpp] of Object.entries(SUPPLIER_HPP_MAP)) {
+      if (label.includes(key)) return unitHpp * (qty || 1);
+    }
+    return 0;
+  }
+
+  function getItemDetail(item) {
+    const paket = item.paket || item.variant || item.varian || item.produk || item.item || 'Cireng';
+    const isi = item.isi || item.varianRasa || item.rasa || item.fill || item.notes || '';
+    return isi ? `${paket} (${isi})` : paket;
+  }
+
   function buildPrintReport() {
     const rows = getErpFilteredTx();
-    const group = document.getElementById('erpGroupReport')?.value || 'customer';
     const from = document.getElementById('erpDateFrom')?.value || '-';
     const to = document.getElementById('erpDateTo')?.value || '-';
     const ch = document.getElementById('erpChannel')?.value || 'ALL';
 
-    const totalOmzet = rows.reduce((s, x) => s + Number(x.omzet || x.total || 0), 0);
-    const totalQty = rows.reduce((s, x) => s + Number(x.qty || x.jumlah || 0), 0);
-    const totalHpp = rows.reduce((s, x) => s + Number(x.hpp || x.modal || 0), 0);
-    const laba = totalOmzet - totalHpp;
+    let totalOmzet = 0;
+    let totalQty = 0;
+    let totalHpp = 0;
+
+    rows.forEach((x) => {
+      totalOmzet += Number(x.omzet ?? x.total ?? 0);
+      totalQty += Number(x.qty ?? x.jumlah ?? 0);
+      totalHpp += getItemHpp(x);
+    });
+    const totalLabaBersih = totalOmzet - totalHpp;
 
     const metaEl = document.getElementById('cibelPrintMeta');
     const sumEl = document.getElementById('cibelPrintSummary');
     const bodyEl = document.getElementById('cibelPrintBody');
-    if (metaEl) metaEl.textContent = `Periode: ${from} s/d ${to} | Channel: ${ch} | Grup: ${group}`;
+
+    if (metaEl) {
+      metaEl.textContent = `Periode: ${from} s/d ${to} | Channel: ${ch} | Grup: Daftar Order Pelanggan`;
+    }
     if (sumEl) {
-      sumEl.innerHTML = `<strong>Total Order:</strong> ${rows.length} &nbsp;|&nbsp; <strong>Total Item:</strong> ${totalQty} &nbsp;|&nbsp; <strong>Omzet:</strong> ${fmtRp(totalOmzet)} &nbsp;|&nbsp; <strong>Laba Estimasi:</strong> ${fmtRp(laba)}`;
+      sumEl.innerHTML =
+        `<strong>Total Order:</strong> ${rows.length} &nbsp;|&nbsp; ` +
+        `<strong>Total Qty Pesan:</strong> ${totalQty} &nbsp;|&nbsp; ` +
+        `<strong>HPP Supplier:</strong> ${fmtRp(totalHpp)} &nbsp;|&nbsp; ` +
+        `<strong>Laba Bersih:</strong> ${fmtRp(totalLabaBersih)}`;
     }
     if (!bodyEl) return;
 
     if (!rows.length) {
-      const domBody = document.getElementById('rekapCustomerBody') || document.getElementById('txBody');
-      if (domBody && domBody.rows && domBody.rows.length) {
-        const trs = Array.from(domBody.rows).map(r => '<tr>' + Array.from(r.cells).map(c => `<td>${c.innerHTML}</td>`).join('') + '</tr>').join('');
-        bodyEl.innerHTML = '<table><tbody>' + trs + '</tbody></table>';
-        return;
-      }
       bodyEl.innerHTML = '<p>Tidak ada transaksi pada periode/channel yang dipilih.</p>';
       return;
     }
 
-    if (group === 'variant') {
-      const map = {};
-      rows.forEach((x) => {
-        const k = x.variant || x.varian || x.paket || x.item || 'Varian';
-        if (!map[k]) map[k] = { qty: 0, omzet: 0 };
-        map[k].qty += Number(x.qty || 0);
-        map[k].omzet += Number(x.omzet || x.total || 0);
-      });
-      bodyEl.innerHTML = '<table><thead><tr><th>Varian</th><th>Total Item</th><th>Omzet</th></tr></thead><tbody>' +
-        Object.entries(map).map(([k, v]) => `<tr><td>${k}</td><td>${v.qty}</td><td>${fmtRp(v.omzet)}</td></tr>`).join('') +
-        '</tbody></table>';
-    } else if (group === 'pnl') {
-      bodyEl.innerHTML = `<table><thead><tr><th>Komponen</th><th>Nilai</th></tr></thead><tbody>
-        <tr><td>Omzet</td><td>${fmtRp(totalOmzet)}</td></tr>
-        <tr><td>HPP / Modal</td><td>${fmtRp(totalHpp)}</td></tr>
-        <tr><td>Laba Bersih Estimasi</td><td>${fmtRp(laba)}</td></tr>
-      </tbody></table>`;
-    } else {
-      const map = {};
-      rows.forEach((x) => {
-        const k = x.customer || x.nama || x.pemesan || 'Pelanggan';
-        if (!map[k]) map[k] = { orders: 0, qty: 0, omzet: 0 };
-        map[k].orders += 1;
-        map[k].qty += Number(x.qty || 0);
-        map[k].omzet += Number(x.omzet || x.total || 0);
-      });
-      bodyEl.innerHTML = '<table><thead><tr><th>Nama Pemesan</th><th>Order</th><th>Item</th><th>Omzet</th></tr></thead><tbody>' +
-        Object.entries(map).map(([k, v]) => `<tr><td>${k}</td><td>${v.orders}</td><td>${v.qty}</td><td>${fmtRp(v.omzet)}</td></tr>`).join('') +
-        '</tbody></table>';
-    }
+    const byCust = {};
+    rows.forEach((x, idx) => {
+      const cust = x.customer || x.nama || x.pemesan || 'Pelanggan';
+      const orderCode = x.orderId || x.kode || x.id || `#${idx + 1}`;
+      const detail = getItemDetail(x);
+      const qty = Number(x.qty ?? x.jumlah ?? 0);
+      const omzet = Number(x.omzet ?? x.total ?? 0);
+      const hpp = getItemHpp(x);
+      const laba = omzet - hpp;
+
+      if (!byCust[cust]) byCust[cust] = { laba: 0, qty: 0, lines: [] };
+      byCust[cust].laba += laba;
+      byCust[cust].qty += qty;
+      byCust[cust].lines.push(`Order ${orderCode}: ${detail} (${qty})`);
+    });
+
+    const sorted = Object.entries(byCust).sort((a, b) => b[1].laba - a[1].laba);
+    bodyEl.innerHTML =
+      '<table><thead><tr><th>Nama Pemesan</th><th>Qty Pesan</th><th>Laba Bersih</th></tr></thead><tbody>' +
+      sorted.map(([name, v]) => `
+        <tr>
+          <td>
+            <div><strong>${esc(name)}</strong></div>
+            <div style="font-size:11px;color:#475569;margin-top:2px;">${v.lines.map(esc).join(' · ')}</div>
+          </td>
+          <td>${v.qty}</td>
+          <td>${fmtRp(v.laba)}</td>
+        </tr>
+      `).join('') +
+      '</tbody></table>';
   }
+
+  window.buildPrintReport = buildPrintReport;
 
   const btnPrint = document.getElementById('btnErpPrint');
   if (btnPrint) {
-    btnPrint.onclick = function () {
+    btnPrint.onclick = function (e) {
+      e.preventDefault();
       buildPrintReport();
-      window.print();
+      setTimeout(() => window.print(), 30);
     };
   }
   window.addEventListener('beforeprint', buildPrintReport);
