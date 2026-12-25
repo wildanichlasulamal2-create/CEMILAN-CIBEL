@@ -1359,9 +1359,28 @@ window.__cibelSetFirestoreOrders = function(docsOrOrders, defaultDate) {
   }
 
   function getItemDetail(item) {
-    const paket = item.paket || item.variant || item.varian || item.produk || item.item || 'Cireng';
-    const isi = item.isi || item.varianRasa || item.rasa || item.fill || item.notes || '';
-    return isi ? `${paket} (${isi})` : paket;
+    if (!item || typeof item !== 'object') return 'Cireng';
+    const arr = Array.isArray(item.items) ? item.items
+              : Array.isArray(item.details) ? item.details
+              : Array.isArray(item.orders) ? item.orders
+              : null;
+    if (arr && arr.length) {
+      return arr.map((sub) => {
+        const nama = sub.name || sub.nama || sub.produk || sub.product || sub.paket || sub.category || 'Cireng';
+        const varian = sub.variant || sub.varian || sub.rasa || sub.flavor || sub.fill || sub.isian || sub.topping || '';
+        const isiCount = sub.packSize || sub.isi || sub.pcs || sub.unitCount || '';
+        const qty = sub.qty ?? sub.jumlah ?? sub.quantity ?? '';
+        const meta = [varian, isiCount ? `isi ${isiCount}` : ''].filter(Boolean).join(', ');
+        const label = meta ? `${nama} [${meta}]` : nama;
+        return qty !== '' ? `${label} x${qty}` : label;
+      }).join('; ');
+    }
+    const paket = item.paket || item.category || item.kategori || item.produk || item.product || item.item || 'Cireng';
+    const varian = item.variant || item.varian || item.rasa || item.flavor || item.topping || '';
+    const isi = item.isi || item.varianRasa || item.fill || item.isian || item.packSize || item.pcs || '';
+    const catatan = item.notes || item.catatan || item.note || '';
+    const detailParts = [varian, isi ? `isi ${isi}` : '', catatan].filter(Boolean);
+    return detailParts.length ? `${paket} (${detailParts.join(' · ')})` : paket;
   }
 
   function buildPrintReport() {
