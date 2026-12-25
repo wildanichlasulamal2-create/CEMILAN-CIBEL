@@ -226,6 +226,24 @@
   }
 </style>
 
+
+<style id="cibel-erp-print-css">
+  #cibelPrintArea { display: none; }
+  @media print {
+    body * { visibility: hidden !important; }
+    #cibelPrintArea, #cibelPrintArea * { visibility: visible !important; }
+    #cibelPrintArea {
+      display: block !important;
+      position: absolute;
+      left: 0; top: 0; width: 100%;
+      padding: 16px; background: #fff; color: #0f172a;
+    }
+    #cibelPrintArea table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; }
+    #cibelPrintArea th, #cibelPrintArea td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+    #cibelPrintArea th { background: #f1f5f9; }
+  }
+</style>
+
 </head>
 <body>
   <div class="auth-wrap login-polaroid-v3" id="loginWrap">
@@ -387,6 +405,13 @@
       <button type="button" id="btnErpBack" class="btn-erp-back" onclick="history.back()">Kembali</button>
     </div>
   </div>
+
+<div id="cibelPrintArea" aria-hidden="true">
+  <h2 style="margin:0 0 4px;">Rekap Penjualan - Cibel Desk</h2>
+  <div id="cibelPrintMeta" style="font-size:12px;color:#475569;margin-bottom:10px;"></div>
+  <div id="cibelPrintSummary" style="font-size:13px;margin-bottom:10px;"></div>
+  <div id="cibelPrintBody"></div>
+</div>
 </section>
 
         <div class="grid">
@@ -1267,6 +1292,109 @@ window.__cibelSetFirestoreOrders = function(docsOrOrders, defaultDate) {
   const target = document.getElementById('tab-rekap');
   if (target) obs.observe(target, { attributes: true, attributeFilter: ['class'] });
   syncErpTabState();
+})();
+</script>
+
+
+<script id="cibel-erp-print-binding">
+(function () {
+  function parseDateVal(v) {
+    if (!v) return '';
+    return String(v).slice(0, 10);
+  }
+  function getTxSource() {
+    if (Array.isArray(window.txList)) return window.txList;
+    if (Array.isArray(window.transactions)) return window.transactions;
+    if (typeof tx !== 'undefined' && Array.isArray(tx)) return tx;
+    return [];
+  }
+  function fmtRp(n) {
+    return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  }
+  function getErpFilteredTx() {
+    const from = parseDateVal(document.getElementById('erpDateFrom')?.value);
+    const to = parseDateVal(document.getElementById('erpDateTo')?.value);
+    const ch = (document.getElementById('erpChannel')?.value || 'ALL').toUpperCase();
+    const list = getTxSource();
+    return list.filter((item) => {
+      const d = parseDateVal(item.date || item.tgl || item.tanggal || item.createdAt);
+      if (from && d && d < from) return false;
+      if (to && d && d > to) return false;
+      const itemCh = String(item.channel || item.cabang || item.source || 'PUSAT').toUpperCase();
+      if (ch !== 'ALL' && itemCh !== ch) return false;
+      return true;
+    });
+  }
+  function buildPrintReport() {
+    const rows = getErpFilteredTx();
+    const group = document.getElementById('erpGroupReport')?.value || 'customer';
+    const from = document.getElementById('erpDateFrom')?.value || '-';
+    const to = document.getElementById('erpDateTo')?.value || '-';
+    const ch = document.getElementById('erpChannel')?.value || 'ALL';
+
+    const totalOmzet = rows.reduce((s, x) => s + Number(x.omzet || x.total || 0), 0);
+    const totalQty = rows.reduce((s, x) => s + Number(x.qty || x.jumlah || 0), 0);
+    const totalHpp = rows.reduce((s, x) => s + Number(x.hpp || x.modal || 0), 0);
+    const laba = totalOmzet - totalHpp;
+
+    const metaEl = document.getElementById('cibelPrintMeta');
+    const sumEl = document.getElementById('cibelPrintSummary');
+    const bodyEl = document.getElementById('cibelPrintBody');
+    if (metaEl) metaEl.textContent = `Periode: ${from} s/d ${to} | Channel: ${ch} | Grup: ${group}`;
+    if (sumEl) {
+      sumEl.innerHTML = `<strong>Total Order:</strong> ${rows.length} &nbsp;|&nbsp; <strong>Total Item:</strong> ${totalQty} &nbsp;|&nbsp; <strong>Omzet:</strong> ${fmtRp(totalOmzet)} &nbsp;|&nbsp; <strong>Laba Estimasi:</strong> ${fmtRp(laba)}`;
+    }
+    if (!bodyEl) return;
+
+    if (!rows.length) {
+      bodyEl.innerHTML = '<p>Tidak ada transaksi pada periode/channel yang dipilih.</p>';
+      return;
+    }
+
+    if (group === 'variant') {
+      const map = {};
+      rows.forEach((x) => {
+        const k = x.variant || x.varian || x.paket || x.item || 'Varian';
+        if (!map[k]) map[k] = { qty: 0, omzet: 0 };
+        map[k].qty += Number(x.qty || 0);
+        map[k].omzet += Number(x.omzet || x.total || 0);
+      });
+      bodyEl.innerHTML = '<table><thead><tr><th>Varian</th><th>Total Item</th><th>Omzet</th></tr></thead><tbody>' +
+        Object.entries(map).map(([k, v]) => `<tr><td>${k}</td><td>${v.qty}</td><td>${fmtRp(v.omzet)}</td></tr>`).join('') +
+        '</tbody></table>';
+    } else if (group === 'pnl') {
+      bodyEl.innerHTML = `<table><thead><tr><th>Komponen</th><th>Nilai</th></tr></thead><tbody>
+        <tr><td>Omzet</td><td>${fmtRp(totalOmzet)}</td></tr>
+        <tr><td>HPP / Modal</td><td>${fmtRp(totalHpp)}</td></tr>
+        <tr><td>Laba Bersih Estimasi</td><td>${fmtRp(laba)}</td></tr>
+      </tbody></table>`;
+    } else {
+      const map = {};
+      rows.forEach((x) => {
+        const k = x.customer || x.nama || x.pemesan || 'Pelanggan';
+        if (!map[k]) map[k] = { orders: 0, qty: 0, omzet: 0 };
+        map[k].orders += 1;
+        map[k].qty += Number(x.qty || 0);
+        map[k].omzet += Number(x.omzet || x.total || 0);
+      });
+      bodyEl.innerHTML = '<table><thead><tr><th>Nama Pemesan</th><th>Order</th><th>Item</th><th>Omzet</th></tr></thead><tbody>' +
+        Object.entries(map).map(([k, v]) => `<tr><td>${k}</td><td>${v.orders}</td><td>${v.qty}</td><td>${fmtRp(v.omzet)}</td></tr>`).join('') +
+        '</tbody></table>';
+    }
+  }
+
+  const btnPrint = document.getElementById('btnErpPrint');
+  if (btnPrint) {
+    btnPrint.onclick = function () {
+      buildPrintReport();
+      window.print();
+    };
+  }
+  window.addEventListener('beforeprint', buildPrintReport);
+  ['erpDateFrom', 'erpDateTo', 'erpChannel', 'erpGroupReport'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', buildPrintReport);
+  });
 })();
 </script>
 
