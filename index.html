@@ -208,6 +208,15 @@
   }
 </style>
 
+
+<style id="cibel-hide-cal-on-rekap">
+  body[data-active-tab="rekap"] .cal-bar,
+  body.erp-rekap-active .cal-bar,
+  .cal-bar:has(~ #tab-rekap:not(.hidden)) {
+    display: none !important;
+  }
+</style>
+
 </head>
 <body>
   <div class="auth-wrap login-polaroid-v3" id="loginWrap">
@@ -1218,6 +1227,38 @@ window.__cibelSetFirestoreOrders = function(docsOrOrders, defaultDate) {
     window.dispatchEvent(new CustomEvent("cibel:orders-updated", { detail: { date: defaultDate || "", orders: merged } }));
   } catch (_) {}
 };
+</script>
+
+
+<script id="cibel-erp-sync-hook">
+(function () {
+  function syncErpTabState() {
+    const rekapTab = document.getElementById('tab-rekap');
+    const isRekap = rekapTab && !rekapTab.classList.contains('hidden');
+    document.body.classList.toggle('erp-rekap-active', Boolean(isRekap));
+    if (isRekap) document.body.setAttribute('data-active-tab', 'rekap');
+    else document.body.removeAttribute('data-active-tab');
+  }
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab]');
+    if (btn) setTimeout(syncErpTabState, 0);
+  });
+  const fromEl = document.getElementById('erpDateFrom');
+  const toEl = document.getElementById('erpDateTo');
+  const activeDateEl = document.getElementById('activeDate');
+  function syncRangeToLegacy() {
+    if (fromEl && activeDateEl && fromEl.value) {
+      activeDateEl.value = fromEl.value;
+      activeDateEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+  if (fromEl) fromEl.addEventListener('change', syncRangeToLegacy);
+  if (toEl) toEl.addEventListener('change', syncRangeToLegacy);
+  const obs = new MutationObserver(syncErpTabState);
+  const target = document.getElementById('tab-rekap');
+  if (target) obs.observe(target, { attributes: true, attributeFilter: ['class'] });
+  syncErpTabState();
+})();
 </script>
 
 </body>
