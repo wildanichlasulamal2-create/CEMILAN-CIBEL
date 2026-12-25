@@ -230,13 +230,14 @@
 <style id="cibel-erp-print-css">
   #cibelPrintArea { display: none; }
   @media print {
-    body * { visibility: hidden !important; }
-    #cibelPrintArea, #cibelPrintArea * { visibility: visible !important; }
+    body > *:not(#cibelPrintArea) { display: none !important; }
     #cibelPrintArea {
       display: block !important;
-      position: absolute;
-      left: 0; top: 0; width: 100%;
-      padding: 16px; background: #fff; color: #0f172a;
+      position: static !important;
+      width: 100% !important;
+      padding: 16px !important;
+      background: #fff !important;
+      color: #0f172a !important;
     }
     #cibelPrintArea table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; }
     #cibelPrintArea th, #cibelPrintArea td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
@@ -246,6 +247,13 @@
 
 </head>
 <body>
+<div id="cibelPrintArea" aria-hidden="true">
+  <h2 style="margin:0 0 4px;">Rekap Penjualan - Cibel Desk</h2>
+  <div id="cibelPrintMeta" style="font-size:12px;color:#475569;margin-bottom:10px;"></div>
+  <div id="cibelPrintSummary" style="font-size:13px;margin-bottom:10px;"></div>
+  <div id="cibelPrintBody"></div>
+</div>
+
   <div class="auth-wrap login-polaroid-v3" id="loginWrap">
     <form class="auth-card" id="loginForm">
       <div class="brand" style="padding:0 0 12px">
@@ -406,11 +414,6 @@
     </div>
   </div>
 
-<div id="cibelPrintArea" aria-hidden="true">
-  <h2 style="margin:0 0 4px;">Rekap Penjualan - Cibel Desk</h2>
-  <div id="cibelPrintMeta" style="font-size:12px;color:#475569;margin-bottom:10px;"></div>
-  <div id="cibelPrintSummary" style="font-size:13px;margin-bottom:10px;"></div>
-  <div id="cibelPrintBody"></div>
 </div>
 </section>
 
@@ -1355,6 +1358,12 @@ window.__cibelSetFirestoreOrders = function(docsOrOrders, defaultDate) {
     if (!bodyEl) return;
 
     if (!rows.length) {
+      const domBody = document.getElementById('rekapCustomerBody') || document.getElementById('txBody');
+      if (domBody && domBody.rows && domBody.rows.length) {
+        const trs = Array.from(domBody.rows).map(r => '<tr>' + Array.from(r.cells).map(c => `<td>${c.innerHTML}</td>`).join('') + '</tr>').join('');
+        bodyEl.innerHTML = '<table><tbody>' + trs + '</tbody></table>';
+        return;
+      }
       bodyEl.innerHTML = '<p>Tidak ada transaksi pada periode/channel yang dipilih.</p>';
       return;
     }
