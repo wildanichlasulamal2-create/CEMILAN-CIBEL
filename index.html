@@ -196,6 +196,18 @@
   #tab-rekap .erp-period-wrap .erp-control { max-width: 220px; }
 </style>
 
+
+<style id="cibel-erp-focus-mode">
+  /* Sembunyikan date-picker lama & kartu ringkasan lama di dalam tab-rekap */
+  #tab-rekap > *:not(#cibelErpFilterPanel):not(.table-wrap) {
+    display: none !important;
+  }
+  /* Rapikan tabel rekap di bawah panel ERP */
+  #tab-rekap .table-wrap {
+    margin-top: 12px;
+  }
+</style>
+
 </head>
 <body>
   <div class="auth-wrap login-polaroid-v3" id="loginWrap">
