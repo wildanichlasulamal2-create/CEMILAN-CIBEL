@@ -187,6 +187,15 @@
   }
 </style>
 
+
+<style id="cibel-erp-layout-fix">
+  #tab-rekap #cibelErpFilterPanel { width: 100%; max-width: none; }
+  #tab-rekap .erp-card,
+  #tab-rekap .erp-control,
+  #tab-rekap .erp-select { max-width: 100%; }
+  #tab-rekap .erp-period-wrap .erp-control { max-width: 220px; }
+</style>
+
 </head>
 <body>
   <div class="auth-wrap login-polaroid-v3" id="loginWrap">
@@ -221,43 +230,7 @@
       <nav class="nav-list">
         <button type="button" class="nav-btn active" data-tab="dashboard">📊 Dashboard</button>
         <button type="button" class="nav-btn" data-tab="penjualan">📝 Penjualan (Input PO)</button>
-        <button type="button" class="nav-btn" data-tab="rekap">📋 
-<section id="cibelErpFilterPanel" class="no-print">
-  <div class="erp-breadcrumb">Dashboard / Laporan Keuangan / <strong>Rekap Penjualan</strong></div>
-  <div class="erp-card">
-    <div class="erp-card-head">Filter Rekap Penjualan</div>
-    <div class="erp-form-row">
-      <label for="erpChannel">Channel / Cabang</label>
-      <select id="erpChannel" class="erp-select">
-        <option value="ALL">Semua Channel</option>
-        <option value="PUSAT">Cibel Desk (Pusat)</option>
-        <option value="TIKTOK">TikTok Shop</option>
-      </select>
-    </div>
-    <div class="erp-form-row">
-      <label>Periode</label>
-      <div class="erp-period-wrap">
-        <input id="erpDateFrom" type="date" class="erp-control" value="2026-12-01">
-        <span style="font-size:12px;color:#64748b;">To</span>
-        <input id="erpDateTo" type="date" class="erp-control" value="2026-12-31">
-      </div>
-    </div>
-    <div class="erp-form-row">
-      <label for="erpGroupReport">Grup Report</label>
-      <select id="erpGroupReport" class="erp-select">
-        <option value="customer">Daftar Order Pelanggan</option>
-        <option value="variant">Rekap per Varian (Cireng &amp; Cilok)</option>
-        <option value="pnl">Ringkasan HPP &amp; Laba Bersih</option>
-      </select>
-    </div>
-    <div class="erp-actions">
-      <button type="button" id="btnErpPrint" class="btn-erp-print" onclick="window.print()">Cetak</button>
-      <button type="button" id="btnErpBack" class="btn-erp-back" onclick="history.back()">Kembali</button>
-    </div>
-  </div>
-</section>
-
-Rekap Penjualan</button>
+        <button type="button" class="nav-btn" data-tab="rekap">📋 Rekap Penjualan</button>
         <button type="button" class="nav-btn" data-tab="labarugi">💰 Laba Rugi &amp; Biaya</button>
       </nav>
       <div class="sidebar-foot">
@@ -351,6 +324,41 @@ Rekap Penjualan</button>
       </section>
 
       <section id="tab-rekap" class="tab-panel hidden">
+<section id="cibelErpFilterPanel" class="no-print">
+  <div class="erp-breadcrumb">Dashboard / Laporan Keuangan / <strong>Rekap Penjualan</strong></div>
+  <div class="erp-card">
+    <div class="erp-card-head">Filter Rekap Penjualan</div>
+    <div class="erp-form-row">
+      <label for="erpChannel">Channel / Cabang</label>
+      <select id="erpChannel" class="erp-select">
+        <option value="ALL">Semua Channel</option>
+        <option value="PUSAT">Cibel Desk (Pusat)</option>
+        <option value="TIKTOK">TikTok Shop</option>
+      </select>
+    </div>
+    <div class="erp-form-row">
+      <label>Periode</label>
+      <div class="erp-period-wrap">
+        <input id="erpDateFrom" type="date" class="erp-control" value="2026-12-01">
+        <span style="font-size:12px;color:#64748b;">To</span>
+        <input id="erpDateTo" type="date" class="erp-control" value="2026-12-31">
+      </div>
+    </div>
+    <div class="erp-form-row">
+      <label for="erpGroupReport">Grup Report</label>
+      <select id="erpGroupReport" class="erp-select">
+        <option value="customer">Daftar Order Pelanggan</option>
+        <option value="variant">Rekap per Varian (Cireng &amp; Cilok)</option>
+        <option value="pnl">Ringkasan HPP &amp; Laba Bersih</option>
+      </select>
+    </div>
+    <div class="erp-actions">
+      <button type="button" id="btnErpPrint" class="btn-erp-print" onclick="window.print()">Cetak</button>
+      <button type="button" id="btnErpBack" class="btn-erp-back" onclick="history.back()">Kembali</button>
+    </div>
+  </div>
+</section>
+
         <div class="grid">
           <div class="card"><div class="label">Cireng Isi 3 (Hari Ini)</div><div class="val" id="rC3">0 pack</div></div>
           <div class="card"><div class="label">Cireng Isi 5 (Hari Ini)</div><div class="val" id="rC5">0 pack</div></div>
