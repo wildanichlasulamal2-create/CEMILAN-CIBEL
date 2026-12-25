@@ -908,7 +908,8 @@ const byCust = {};
       const custRows = Object.entries(byCust).sort((a, b) => b[1].omzet - a[1].omzet);
 rekapCustomerBody.innerHTML = custRows.length
         ?
-custRows.map(([name, v]) => `<tr><td>${name}</td><td>${v.orders}</td><td>${v.qty}</td><td>${rp(v.omzet)}</td></tr>`).join('');: `<tr><td colspan="4" style="color:var(--muted)">Belum ada pesanan di tanggal ini.</td></tr>`;
+custRows.map(([name, v]) => `<tr><td>${name}</td><td>${v.orders}</td><td>${v.qty}</td><td>${rp(v.omzet)}</td></tr>`).join('')
+        : `<tr><td colspan="4" style="color:var(--muted)">Belum ada pesanan di tanggal ini.</td></tr>`;
 
       const { label, rows } = getFilteredTx();
       let pOmzet = 0, pHpp = 0, pOpex = 0;
